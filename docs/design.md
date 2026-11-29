@@ -41,7 +41,7 @@ So one channel is closed to the worker. A project admin makes a key, and the pro
 
 - A receipt names work items (a key, or any text that holds keys, such as a branch name), a commit, and either the counts of a test run or the state of a build. It may name the repository, the workflow and the run. Free text is dropped, so a pipeline cannot carry a message to a reviewer.
 - A receipt is stored as evidence with the channel `ci`, on each active criterion that asks for its kind. A criterion that takes any evidence counts when its wording asks for that kind (`src/core/kinds.ts`). The same receipt sent twice is stored once.
-- A passing receipt gets a verdict with the channel `ci`, unless the project turns `pipelineProves` off. A failing one fails its checks like any other evidence.
+- A passing receipt gets a verdict with the channel `ci`, unless the project turns `pipelineProves` off or the run passed fewer tests than an earlier passing pipeline run on the same criterion (`test_run.count_dropped`, which holds it in the review queue until a person confirms the drop is intended). A failing one fails its checks like any other evidence.
 - The commit a work item stands at is the commit of its newest receipt. Evidence that names another commit has the standing `stale`. A criterion whose only proof is stale is unproven, and the summary counts it in `stale`. Evidence that names no commit never goes stale.
 - A failing receipt turns away what anyone else said about the same commit for the same criterion and kind: each such piece of evidence gets a rejecting verdict with the channel `check`, also one a person had accepted. A claim that arrives after the failing receipt fails the check `pipeline.same_commit`. The newest receipt of a commit is the one that counts, so a rerun that passes clears the way.
 - A criterion that was proven for an earlier commit, with nothing turned away for the commit it stands at now, is unproven with `stale` set, also when an older run had failed.
@@ -208,7 +208,7 @@ The app is deterministic. It stores contracts, evidence and verdicts, runs the c
 | --- | --- | --- |
 | Issue panel | `jira:issuePanel`, UI Kit | Built and deployed. Page tests cover what it says and does. Checked in a browser on the development site, including source badges, blockers list, redesigned review dialog, 30-minute pass and repair brief |
 | Storage | `sql` (Forge SQL), seven tables | Built, verified on the development site |
-| Rules and services | plain TypeScript, no Forge imports in the core | Built, 498 unit and page tests |
+| Rules and services | plain TypeScript, no Forge imports in the core | Built, 507 unit and page tests |
 | Done gate | `trigger` on work item updates, `jira:workflowValidator` | Built, verified on the development site and staging |
 | Pipeline results | `webtrigger` with static responses | Built, verified on staging and through the guided run in a browser; keeps Runs on Atlassian eligibility |
 | JQL fields | `jira:entityProperty` on the `proof-of-done` property | Built, verified on the development site |
