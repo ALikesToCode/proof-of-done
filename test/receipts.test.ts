@@ -375,4 +375,26 @@ describe('what a coding agent is told', () => {
     expect(contract.criteria[1]!.next).toMatch(/^Only the project's pipeline can prove this one\..*failed/s);
     expect(contract.criteria[2]!.next).toBe('Submit evidence.');
   });
+
+  it('holds a passing pipeline run for review when its passed test count drops below an earlier pass', async () => {
+    // Commit A: 43 passed proves the criterion automatically.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    // Commit B: 0 failed, but only 12 tests passed instead of 43 — do not auto-prove.
+    expect((await receipts.accept(key, body({ commit: B, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    const afterDrop = await view();
+    expect(afterDrop.criteria[0]!.state).toBe('submitted');
+    const piece = afterDrop.criteria[0]!.evidence[0]!;
+    expect(piece.standing).toBe('pending');
+    expect(piece.checks.find((c) => c.id === 'test_run.count_dropped')).toMatchObject({
+      ok: true,
+      note: 'Fewer tests passed than in an earlier run (12 instead of 43). Check that tests were not dropped or weakened.',
+    });
+
+    // Commit C: 44 tests pass (>= 43) — auto-proves again.
+    const C = 'cccccccccccc';
+    expect((await receipts.accept(key, body({ commit: C, passed: 44, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
 });

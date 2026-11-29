@@ -538,6 +538,33 @@ describe('the issue panel', () => {
     expect(page.dialog.text()).not.toContain('when you accept');
   });
 
+  it('lets a project admin save a rejection reason as a project note for future agents', async () => {
+    const fresh = onWorkItem();
+    await contractWithAgentEvidence();
+    const page = await show(pages.panel);
+
+    await page.press('Review');
+    await page.dialog.type('verdict-reason', 'Call the description service instead of hardcoding tool text.');
+    await page.dialog.tick('Save this rejection reason as a project note for future coding agents', true);
+    await page.dialog.press('Reject');
+
+    expect(fresh.store.settings.get('10000')!.agentNotes).toEqual([
+      'Call the description service instead of hardcoding tool text.',
+    ]);
+    await page.press('History');
+    expect(page.dialog.text()).toContain('saved a project note for future coding agents: "Call the description service instead of hardcoding tool text."');
+  });
+
+  it('hides the project note option in Review for non-admins', async () => {
+    const fresh = onWorkItem();
+    fresh.jira.admin = false;
+    await contractWithAgentEvidence();
+    const page = await show(pages.panel);
+
+    await page.press('Review');
+    expect(page.dialog.text()).not.toContain('Save this rejection reason as a project note');
+  });
+
   it('checks evidence entered by hand before it stores it, and leaves the verdict to someone else', async () => {
     onWorkItem();
     await contract();
@@ -1032,6 +1059,28 @@ describe('the project page', () => {
     expect(page.text()).toContain('No rules yet.');
     await page.press('Save settings');
     expect(fresh.store.settings.get('10000')!.rules).toEqual([]);
+  });
+
+  it('adds a note for coding agents in settings and removes it again', async () => {
+    const fresh = onProject();
+    const page = await show(pages.project);
+    await page.press('Add note');
+    expect(page.text()).toContain('Write the note first (at least 3 characters).');
+
+    await page.type('agent-note', 'Do not skip integration tests.');
+    await page.press('Add note');
+    expect(page.text()).toContain('Do not skip integration tests.');
+    await page.type('agent-note', 'do not skip integration tests.');
+    await page.press('Add note');
+    expect(page.text()).toContain('This project already has that note.');
+
+    await page.press('Save settings');
+    expect(fresh.store.settings.get('10000')!.agentNotes).toEqual(['Do not skip integration tests.']);
+
+    await page.press('Remove');
+    expect(page.text()).toContain('No notes yet.');
+    await page.press('Save settings');
+    expect(fresh.store.settings.get('10000')!.agentNotes).toEqual([]);
   });
 
   it('shows the rules to someone who does not administer the project, with no way to change them', async () => {

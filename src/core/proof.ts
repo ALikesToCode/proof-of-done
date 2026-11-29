@@ -102,6 +102,27 @@ export function failedNote(evidence: Pick<Evidence, 'checks' | 'summary'>): stri
   return evidence.checks.find((check) => !check.ok)?.note ?? evidence.summary;
 }
 
+/**
+ * The highest passed-test count seen in an earlier passing test run for this criterion,
+ * or null when there is none. Used to catch a run whose test suite shrank or had tests
+ * skipped/deleted compared to an earlier pass.
+ */
+export function highestPassed(
+  evidence: Evidence[],
+  criterionId: string,
+  channels?: readonly EvidenceChannel[],
+): number | null {
+  let highest: number | null = null;
+  for (const item of evidence) {
+    if (item.criterionId !== criterionId || item.kind !== 'test_run' || !item.checksPassed) continue;
+    if (channels && !channels.includes(item.channel)) continue;
+    const { passed, failed } = item.details;
+    if (typeof passed !== 'number' || passed < 1 || (failed ?? 0) > 0) continue;
+    if (highest === null || passed > highest) highest = passed;
+  }
+  return highest;
+}
+
 /** Evidence about a commit the pipeline has since moved past. Evidence that names no commit never goes stale. */
 export function isStale(evidence: Pick<Evidence, 'details'>, current: string | null): boolean {
   const commit = evidence.details.commit;

@@ -232,7 +232,13 @@ const App = () => {
       {dialog?.type === 'evidence' && <EvidenceModal criterion={dialog.criterion} onClose={() => setDialog(null)} onSaved={saved} />}
       {dialog?.type === 'edit' && <CriterionModal criterion={dialog.criterion} onClose={() => setDialog(null)} onSaved={saved} />}
       {dialog?.type === 'review' && (
-        <ReviewModal criterion={dialog.criterion} evidence={dialog.evidence} onClose={() => setDialog(null)} onSaved={saved} />
+        <ReviewModal
+          criterion={dialog.criterion}
+          evidence={dialog.evidence}
+          canAdmin={view.canAdmin}
+          onClose={() => setDialog(null)}
+          onSaved={saved}
+        />
       )}
       {dialog?.type === 'history' && <HistoryModal issueKey={view.issue.key} onClose={() => setDialog(null)} />}
     </Stack>

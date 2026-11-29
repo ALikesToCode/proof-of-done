@@ -9,10 +9,14 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   pipelineProves: true,
   pipelineOnly: false,
   rules: [],
+  agentNotes: [],
 };
 
 const GATE_MODES: readonly GateMode[] = ['off', 'warn', 'bounce'];
 const MAX_RULES = 20;
+export const MAX_AGENT_NOTES = 20;
+
+const cleanNote = (raw: unknown): string => (typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, 500) : '');
 
 /** Accepts stored or submitted settings of any shape and returns a valid object. */
 export function normalizeSettings(raw: unknown): ProjectSettings {
@@ -26,6 +30,19 @@ export function normalizeSettings(raw: unknown): ProjectSettings {
       if (rule) rules.push(rule);
     }
   }
+  const agentNotes: string[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(source['agentNotes'])) {
+    for (const item of source['agentNotes']) {
+      if (agentNotes.length >= MAX_AGENT_NOTES) break;
+      const note = cleanNote(item);
+      if (note.length < 3) continue;
+      const key = note.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      agentNotes.push(note);
+    }
+  }
   return {
     requireIndependent: typeof source['requireIndependent'] === 'boolean' ? source['requireIndependent'] : DEFAULT_SETTINGS.requireIndependent,
     gateMode,
@@ -35,7 +52,17 @@ export function normalizeSettings(raw: unknown): ProjectSettings {
     pipelineProves: typeof source['pipelineProves'] === 'boolean' ? source['pipelineProves'] : DEFAULT_SETTINGS.pipelineProves,
     pipelineOnly: typeof source['pipelineOnly'] === 'boolean' ? source['pipelineOnly'] : DEFAULT_SETTINGS.pipelineOnly,
     rules,
+    agentNotes,
   };
+}
+
+/** Appends one review lesson to `settings.agentNotes`. Returns null when it is empty, duplicate or the project is at its cap. */
+export function appendAgentNote(settings: ProjectSettings, raw: string): { settings: ProjectSettings; note: string } | null {
+  const note = cleanNote(raw);
+  if (note.length < 3) return null;
+  if (settings.agentNotes.length >= MAX_AGENT_NOTES) return null;
+  if (settings.agentNotes.some((existing) => existing.toLowerCase() === note.toLowerCase())) return null;
+  return { settings: { ...settings, agentNotes: [...settings.agentNotes, note] }, note };
 }
 
 function normalizeRule(raw: unknown): ProjectRule | null {

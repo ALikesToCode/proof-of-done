@@ -8,6 +8,7 @@ import {
   evidenceStanding,
   failedNote,
   gateDecision,
+  highestPassed,
   isIndependent,
   isStale,
   latestVerdict,
@@ -15,7 +16,7 @@ import {
   pipelineResultFor,
   summarize,
 } from '../core/proof';
-import { rulesFor } from '../core/settings';
+import { appendAgentNote, rulesFor } from '../core/settings';
 import {
   Criterion,
   Decision,
@@ -243,6 +244,7 @@ export class ContractService {
     const otherUrls = bundle.evidence.flatMap((e) => (e.criterionId !== criterion.id && e.url ? [e.url] : []));
     // The pipeline's word on a commit stands against anyone else's word on the same commit.
     const reported = kind === 'test_run' || kind === 'build' ? pipelineResultFor(bundle.evidence, criterion.id, kind, details.commit) : null;
+    const previousPassed = kind === 'test_run' ? highestPassed(bundle.evidence, criterion.id) : null;
     const checks = runChecks({
       requiredKind: criterion.requiredKind,
       kind,
@@ -253,6 +255,7 @@ export class ContractService {
       otherUrls,
       pipelineOnly: session.settings.pipelineOnly,
       pipelineSays: reported && !reported.checksPassed ? failedNote(reported) : null,
+      previousPassed,
     });
     const now = this.now();
     const evidence: Evidence = {
@@ -328,12 +331,24 @@ export class ContractService {
     if (standing && standing.decision === decision && (decision === 'rejected' || standing.independent || !independent)) {
       throw new PodError('conflict', `This evidence is already ${decision}.`);
     }
+    const remember = decision === 'rejected' && input.rememberNote === true && caller.via === 'ui';
+    if (remember && !(await this.jira.canAdminister(issue.projectId))) {
+      throw new PodError('forbidden', 'Only someone who administers the project can save a note for future coding agents.');
+    }
     await this.saveVerdict(issue, caller, criterion, evidence, {
       decision,
       reason: reason || 'Accepted.',
       channel,
       independent,
     });
+    if (remember) {
+      const added = appendAgentNote(settings, reason);
+      if (added) {
+        await this.store.saveSettings(issue.projectId, added.settings, caller.accountId, this.now());
+        session.settings = added.settings;
+        await this.record(issue, caller, 'project.note_added', { note: added.note });
+      }
+    }
     return this.close(session, caller);
   }
 
@@ -549,6 +564,7 @@ export function buildView(
     },
     pass: passView(gate.events, gate.now),
     unchecked: uncheckedView(gate.events, gate.now),
+    canAdmin: gate.canAdmin,
     canLetThrough: gate.canAdmin && settings.gateMode !== 'off',
     commit,
     brief: exists && summary.state !== 'proven' ? briefView(gate.events, commit) : null,

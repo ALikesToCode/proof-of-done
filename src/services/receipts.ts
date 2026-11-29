@@ -3,7 +3,7 @@ import { checksPassed, runChecks } from '../core/checks';
 import { PodError } from '../core/errors';
 import { newId } from '../core/ids';
 import { kindFor } from '../core/kinds';
-import { failedNote, latestVerdict, sameCommit, summarize } from '../core/proof';
+import { failedNote, highestPassed, latestVerdict, sameCommit, summarize } from '../core/proof';
 import { Receipt, formatPipelineKey, parseReceipt, projectOfKey } from '../core/receipt';
 import { Criterion, Evidence, ProjectSettings, Verdict } from '../core/types';
 import { IssueInfo, JiraGateway } from '../jira/gateway';
@@ -169,6 +169,7 @@ export class ReceiptService {
       const own = before.evidence.filter((e) => e.criterionId === criterion.id);
       // A pipeline that retries a step sends the same receipt again.
       if (own.some((e) => e.channel === 'ci' && e.kind === receipt.kind && JSON.stringify(e.details) === detailsKey)) continue;
+      const previousPassed = receipt.kind === 'test_run' ? highestPassed(before.evidence, criterion.id, ['ci']) : null;
       const checks = runChecks({
         requiredKind: criterion.requiredKind,
         kind: receipt.kind,
@@ -176,6 +177,7 @@ export class ReceiptService {
         url: receipt.url,
         details: receipt.details,
         channel: 'ci',
+        previousPassed,
       });
       const now = this.now();
       const evidence: Evidence = {
@@ -208,7 +210,8 @@ export class ReceiptService {
         await this.turnAwayClaims(issue, criterion, evidence, before);
         continue;
       }
-      if (!settings.pipelineProves) continue;
+      const countDropped = checks.some((check) => check.id === 'test_run.count_dropped');
+      if (!settings.pipelineProves || countDropped) continue;
       const verdict: Verdict = {
         id: newId(now),
         evidenceId: evidence.id,

@@ -49,8 +49,11 @@ export const SettingsForm = ({ view, onSaved }: Props) => {
   const [ruleKind, setRuleKind] = useState<RequiredKind>('any');
   const [ruleTypes, setRuleTypes] = useState<string[]>([]);
   const [ruleProblem, setRuleProblem] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [noteProblem, setNoteProblem] = useState<string | null>(null);
   // The rule field is uncontrolled so typing never waits. Changing the key clears it.
   const [round, setRound] = useState(0);
+  const [noteRound, setNoteRound] = useState(0);
   const locked = !view.canAdmin;
   const typeOptions = view.issueTypes.map((name) => ({ label: name, value: name }));
 
@@ -80,6 +83,26 @@ export const SettingsForm = ({ view, onSaved }: Props) => {
     setRuleTypes([]);
     setRuleProblem(null);
     setRound((n) => n + 1);
+  };
+
+  const addNote = () => {
+    const text = noteText.replace(/\s+/g, ' ').trim();
+    if (text.length < 3) {
+      setNoteProblem('Write the note first (at least 3 characters).');
+      return;
+    }
+    if (draft.agentNotes.some((note) => note.toLowerCase() === text.toLowerCase())) {
+      setNoteProblem('This project already has that note.');
+      return;
+    }
+    if (draft.agentNotes.length >= 20) {
+      setNoteProblem('A project can have 20 notes.');
+      return;
+    }
+    change({ agentNotes: [...draft.agentNotes, text] });
+    setNoteText('');
+    setNoteProblem(null);
+    setNoteRound((n) => n + 1);
   };
 
   const save = async () => {
@@ -249,6 +272,43 @@ export const SettingsForm = ({ view, onSaved }: Props) => {
               <Button onClick={addRule}>Add rule</Button>
             </Inline>
             {ruleProblem && <ErrorMessage>{ruleProblem}</ErrorMessage>}
+          </Stack>
+        )}
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="xsmall" as="h3">
+          Notes for coding agents
+        </Heading>
+        <Text size="small" color="color.text.subtle">
+          Short lessons saved from past reviews. Coding agents receive these in get-context-pack before they change code in this project.
+        </Text>
+        {draft.agentNotes.length === 0 && <Text color="color.text.subtle">No notes yet.</Text>}
+        {draft.agentNotes.map((note) => (
+          <Box key={note} xcss={card}>
+            <Inline spread="space-between" alignBlock="center">
+              <Line>{note}</Line>
+              {!locked && (
+                <Button appearance="subtle" spacing="compact" onClick={() => change({ agentNotes: draft.agentNotes.filter((n) => n !== note) })}>
+                  Remove
+                </Button>
+              )}
+            </Inline>
+          </Box>
+        ))}
+        {!locked && (
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center">
+              <Textfield
+                key={`note-${noteRound}`}
+                name="agent-note"
+                placeholder="Add a note, for example: Call the description service instead of hardcoding tool text"
+                maxLength={500}
+                onChange={(event) => setNoteText(String(event.target.value ?? ''))}
+              />
+              <Button onClick={addNote}>Add note</Button>
+            </Inline>
+            {noteProblem && <ErrorMessage>{noteProblem}</ErrorMessage>}
           </Stack>
         )}
       </Stack>

@@ -18,6 +18,7 @@ const EvidenceItem = ({ evidence, now, onReview }: EvidenceProps) => {
   const standing = STANDING[evidence.standing];
   const source = sourceBadge(evidence);
   const failed = evidence.checks.filter((check) => !check.ok);
+  const warnings = evidence.checks.filter((check) => check.ok && check.id === 'test_run.count_dropped');
   const verdict = evidence.verdict;
   return (
     <Box xcss={evidenceBox}>
@@ -52,6 +53,11 @@ const EvidenceItem = ({ evidence, now, onReview }: EvidenceProps) => {
         )}
         {failed.map((check) => (
           <Line key={check.id} size="small" color="color.text.danger">
+            {check.note}
+          </Line>
+        ))}
+        {warnings.map((check) => (
+          <Line key={check.id} size="small" color="color.text.warning">
             {check.note}
           </Line>
         ))}

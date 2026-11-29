@@ -20,6 +20,8 @@ export interface CheckInput {
   pipelineOnly?: boolean;
   /** What the project's pipeline reported for the same commit, when that result does not pass. */
   pipelineSays?: string | null;
+  /** Highest passing test count seen earlier on this criterion, to flag a shrunk suite for review. */
+  previousPassed?: number | null;
 }
 
 export const KIND_LABEL: Record<RequiredKind, string> = {
@@ -80,6 +82,14 @@ export function runChecks(input: CheckInput): CheckResult[] {
       else pass('test_run.failed', 'No failed tests.');
       if (passed < 1) fail('test_run.passed', 'No tests passed. A run with zero tests is not proof.');
       else pass('test_run.passed', `${passed} test${passed === 1 ? '' : 's'} passed.`);
+      if (failed === 0 && passed >= 1 && input.previousPassed != null && passed < input.previousPassed) {
+        // Removing redundant tests can be legitimate, so this warns instead of rejecting —
+        // and keeps a pipeline result in the review queue until a person confirms the drop.
+        pass(
+          'test_run.count_dropped',
+          `Fewer tests passed than in an earlier run (${passed} instead of ${input.previousPassed}). Check that tests were not dropped or weakened.`,
+        );
+      }
       if (exitCode !== undefined) {
         if (exitCode === 0) pass('test_run.exit', 'Exit code 0.');
         else fail('test_run.exit', `The run exited with code ${exitCode}.`);
