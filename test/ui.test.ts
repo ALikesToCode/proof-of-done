@@ -511,6 +511,33 @@ describe('the issue panel', () => {
     expect(graph.asked).toEqual([]);
   });
 
+  it('tones down Review and matches the reason hint once evidence is already decided', async () => {
+    onWorkItem();
+    await contractWithAgentEvidence();
+    const page = await show(pages.panel);
+
+    const buttonNamed = (label: string) => page.all('Button').find((button) => (button.children ?? []).join('') === label);
+    expect(buttonNamed('Review')!.props['appearance']).toBe('primary');
+
+    await page.press('Review');
+    expect(page.dialog.text()).toContain('Needed to reject. Worth a line when you accept, so the next reader knows what you checked.');
+    await page.dialog.type('verdict-reason', 'The run skipped the integration tests.');
+    await page.dialog.press('Reject');
+
+    expect(buttonNamed('Review')!.props['appearance']).toBe('default');
+    await page.press('Review');
+    expect(page.dialog.buttons()).toEqual(['Cancel', 'Accept']);
+    expect(page.dialog.text()).toContain('Worth a line when you accept, so the next reader knows what you checked.');
+    expect(page.dialog.text()).not.toContain('Needed to reject.');
+
+    await page.dialog.press('Accept');
+    expect(buttonNamed('Reject')!.props['appearance']).toBe('default');
+    await page.press('Reject');
+    expect(page.dialog.buttons()).toEqual(['Cancel', 'Reject']);
+    expect(page.dialog.text()).toContain('Needed to reject, so the next reader knows why.');
+    expect(page.dialog.text()).not.toContain('when you accept');
+  });
+
   it('checks evidence entered by hand before it stores it, and leaves the verdict to someone else', async () => {
     onWorkItem();
     await contract();
@@ -724,6 +751,25 @@ describe('the issue panel', () => {
     expect(page.labels('Lozenge')[0]).toBe('Not proven');
     expect(fresh.store.events.at(-1)).toMatchObject({ type: 'gate.pass_granted', actorAccountId: 'alice' });
     expect(await new GateService(fresh.store, fresh.jira).validate('MOBL-1', 'bob')).toEqual({ result: true });
+  });
+
+  it('hides the pass warning once every criterion is proven', async () => {
+    onWorkItem();
+    const created = await contract();
+    const page = await show(pages.panel);
+    await page.press('Let it through without proof');
+    await page.dialog.type('pass-reason', 'Hotfix for the outage, proof follows tomorrow.');
+    await page.dialog.press('Let it through');
+    expect(page.text()).toContain('Let through the done gate, without proof');
+
+    for (const [index, criterion] of created.criteria.entries()) {
+      const view = await elsewhere().submitEvidence('MOBL-1', AGENT, { criterionId: criterion.id, ...TEST_RUN });
+      await elsewhere().recordVerdict('MOBL-1', BOB, { evidenceId: view.criteria[index]!.evidence[0]!.id, decision: 'accepted' });
+    }
+    await page.press('Refresh');
+    expect(page.text()).toContain('All 3 criteria are proven. This work item can close.');
+    expect(page.text()).not.toContain('Let through the done gate, without proof');
+    expect(page.text()).not.toContain('It is still not proven.');
   });
 
   it('does not offer that to someone who does not administer the project', async () => {

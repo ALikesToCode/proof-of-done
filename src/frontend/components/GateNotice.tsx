@@ -38,8 +38,10 @@ export const GateNotice = ({ view, onChanged }: Props) => {
   const now = Date.now();
   const { pass, unchecked } = view;
   const open = view.issue.statusCategory !== 'done';
+  const showPass = pass && !view.gate.pass ? pass : null;
+  const showUnchecked = !pass && unchecked ? unchecked : null;
   const offer = view.canLetThrough && !pass && open && (!view.gate.pass || unchecked?.refused === true);
-  if (!pass && !unchecked && !offer) return null;
+  if (!showPass && !showUnchecked && !offer) return null;
 
   const close = () => {
     setAsking(false);
@@ -62,17 +64,17 @@ export const GateNotice = ({ view, onChanged }: Props) => {
 
   return (
     <Stack space="space.100">
-      {pass && (
+      {showPass && (
         <SectionMessage appearance="warning" title="Let through the done gate, without proof">
-          <Text>{passLine(pass, now)}</Text>
+          <Text>{passLine(showPass, now)}</Text>
         </SectionMessage>
       )}
-      {!pass && unchecked && (
+      {showUnchecked && (
         <SectionMessage
-          appearance={unchecked.refused ? 'error' : 'warning'}
-          title={unchecked.refused ? 'The validator could not check, and refused' : 'The validator could not check, and let it through'}
+          appearance={showUnchecked.refused ? 'error' : 'warning'}
+          title={showUnchecked.refused ? 'The validator could not check, and refused' : 'The validator could not check, and let it through'}
         >
-          <Text>{uncheckedLine(unchecked, now, view.canLetThrough)}</Text>
+          <Text>{uncheckedLine(showUnchecked, now, view.canLetThrough)}</Text>
         </SectionMessage>
       )}
       {offer && (

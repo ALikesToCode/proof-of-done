@@ -80,7 +80,11 @@ const EvidenceItem = ({ evidence, now, onReview }: EvidenceProps) => {
         )}
         {(evidence.canAccept || evidence.canReject) && (
           <Inline>
-            <Button spacing="compact" appearance={evidence.canAccept ? 'primary' : 'default'} onClick={onReview}>
+            <Button
+              spacing="compact"
+              appearance={(evidence.standing === 'pending' || evidence.standing === 'self_accepted') && evidence.canAccept ? 'primary' : 'default'}
+              onClick={onReview}
+            >
               {evidence.canAccept ? 'Review' : 'Reject'}
             </Button>
           </Inline>

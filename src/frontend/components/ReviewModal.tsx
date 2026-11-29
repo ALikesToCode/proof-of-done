@@ -165,7 +165,13 @@ export const ReviewModal = ({ criterion, evidence, onClose, onSaved }: Props) =>
             <Stack space="space.050">
               <Label labelFor="verdict-reason">Reason</Label>
               <TextArea id="verdict-reason" name="reason" maxLength={2000} onChange={(event) => setReason(String(event.target.value ?? ''))} />
-              <HelperMessage>Needed to reject. Worth a line when you accept, so the next reader knows what you checked.</HelperMessage>
+              <HelperMessage>
+                {evidence.canAccept && evidence.canReject
+                  ? 'Needed to reject. Worth a line when you accept, so the next reader knows what you checked.'
+                  : evidence.canAccept
+                    ? 'Worth a line when you accept, so the next reader knows what you checked.'
+                    : 'Needed to reject, so the next reader knows why.'}
+              </HelperMessage>
             </Stack>
             {evidence.acceptBlocked && (
               <SectionMessage appearance="information">

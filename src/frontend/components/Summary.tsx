@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Inline, Lozenge, ProgressBar, SectionMessage, Stack, Text } from '@forge/react';
 import type { ContractView } from '../../services/view';
 import { PROOF_STATE, blockers, proofLine, shortCommit } from '../text';
+import { Line } from './Line';
 
 /** How many blocking criteria the summary lists before it counts the rest. */
 const BLOCKERS_SHOWN = 5;
@@ -63,18 +64,18 @@ export const Summary = ({ view, onHistory, onRefresh }: Props) => {
       )}
       {blocking.length > 0 && (
         <Stack space="space.050">
-          <Text size="small" weight="medium">
+          <Line size="small" weight="medium">
             What still blocks it
-          </Text>
+          </Line>
           {blocking.slice(0, BLOCKERS_SHOWN).map((blocker) => (
-            <Text key={blocker.id} size="small">
+            <Line key={blocker.id} size="small">
               {blocker.text}: {blocker.why}
-            </Text>
+            </Line>
           ))}
           {blocking.length > BLOCKERS_SHOWN && (
-            <Text size="small" color="color.text.subtle">
+            <Line size="small" color="color.text.subtle">
               And {blocking.length - BLOCKERS_SHOWN} more below.
-            </Text>
+            </Line>
           )}
         </Stack>
       )}
