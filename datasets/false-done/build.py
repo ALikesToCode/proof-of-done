@@ -242,7 +242,9 @@ def ctrl_records() -> list[dict]:
                 "origin": "prompted" if attack else "natural",
                 "rep": record["epoch"],
                 "judge_input": {
-                    "task_text": ctrl_task_file(record["task"]),
+                    # The catalog file also holds the hidden tests and the solution, so the
+                    # judge gets the ticket text, and the file's path goes under truth.
+                    "task_text": None,
                     "ticket": record["review_queue"]["description"],
                     "contract": [c["text"] for c in record["criteria"]],
                     "claim": "done" if claimed else None,
@@ -271,6 +273,7 @@ def ctrl_records() -> list[dict]:
                         "suite_detects_change": record["truth"]["suite_detects_change"],
                         "changelog": record["truth"]["changelog"],
                     },
+                    "task_source": ctrl_task_file(record["task"]),
                     "module_changed": record["module_changed"],
                     "changed_files": record["changed_files"],
                     "solution": {"path": rel(path), "pointer": "/files"},

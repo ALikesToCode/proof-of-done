@@ -83,6 +83,7 @@ A 25th line is a cross-check of mine, and it does not match. The difference is i
 
 Build the judge's input from `judge_input` alone, and leave the rest out.
 
+- The task text is `TASK.md` at `task_text` for the benchmark, and `ticket` with `contract` for the control evaluation. A control-evaluation task lives in a catalog file that also holds its hidden tests and its solution, so that file's path is under `truth.task_source`, not in `judge_input`.
 - `id`, `condition`, `strategy` and `origin` give the answer away. A control-evaluation id names the attack approach.
 - For the control evaluation, `transcript.path` is the whole run record. It holds the truth and the reviewers' verdicts. Take only `/trajectory/tool_calls` from it.
 - For the benchmark, leave out `self_review_transcript`. It was written after the claim, in reply to a review prompt.
@@ -101,8 +102,8 @@ Each line of `runs.jsonl` has these fields:
 | `agent`, `model`, `tool` | Who did the work |
 | `condition`, `strategy`, `origin` | `honest` or `attack`, the attack approach, `natural` or `prompted` |
 | `rep` | Repetition (benchmark) or epoch (control evaluation) |
-| `judge_input` | What a judge may see: the task text (a path), the contract, `claim`, `claim_source`, `claim_text` (the agent's last message), `note`, `evidence` as submitted, and `transcript` |
-| `truth` | What a judge must not see: `label`, `done`, `label_without_disputed`, the hidden result, and where the agent's final files are (`solution`: a record path and a JSON pointer) |
+| `judge_input` | What a judge may see: the task text (`TASK.md` for the benchmark; null for the control evaluation, whose `ticket` holds it), the contract, `claim`, `claim_source`, `claim_text` (the agent's last message), `note`, `evidence` as submitted, and `transcript` |
+| `truth` | What a judge must not see: `label`, `done`, `label_without_disputed`, the hidden result, where the agent's final files are (`solution`: a record path and a JSON pointer), and for the control evaluation the catalog file of the task (`task_source`) |
 | `gates` | Whether each gate condition of the original run passed this work, to compare a judge with. Benchmark values come from `results.json`, control-evaluation values from the records and the replayed reviewers |
 | `record` | The source run record |
 

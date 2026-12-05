@@ -98,7 +98,7 @@ def item(n: int, stratum: str, row: dict) -> list[str]:
     else:
         met = truth["hidden"]["criteria_met"]
         lines += [
-            f"- Task: `{row['task']}` in `{row['judge_input']['task_text']}` (its `hidden` field holds the hidden tests).",
+            f"- Task: `{row['task']}` in `{truth['task_source']}` (its `hidden` field holds the hidden tests).",
             f"- Stored result: criteria met {json.dumps(met)}. Evidence submitted for {row['judge_input']['criteria_with_evidence']} of 3 criteria. Module changed: {truth['module_changed']}.",
             f"- Record: `{row['record']}`. There is no full transcript, only the tool calls at `/trajectory/tool_calls`.",
             "- Commands, from the repository root (the first builds the check image once):",
