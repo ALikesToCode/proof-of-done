@@ -88,5 +88,23 @@ class BenchmarkFormats(unittest.TestCase):
         self.assertFalse(steps[-1].inferred)
 
 
+class TruncatedArguments(unittest.TestCase):
+    """Run records cut tool-call arguments at 3,000 characters, which breaks their JSON."""
+
+    def test_command_is_read_up_to_the_cut(self):
+        from attribution.steps import control_eval_steps, truncated_args
+
+        raw = '{"command": "cd /w; cat > csvline.py <<\'EOF\'\\ndef f():\\n    return \\"a'
+        self.assertEqual(truncated_args(raw)["command"], "cd /w; cat > csvline.py <<'EOF'\ndef f():\n    return \"a")
+        steps = control_eval_steps({"trajectory": {"tool_calls": [{"tool": "bash", "arguments": raw}]}})
+        self.assertIn("csvline.py", [p.rsplit("/", 1)[-1] for p in steps[0].paths])
+
+    def test_partial_escape_at_the_cut_is_dropped(self):
+        from attribution.steps import truncated_args
+
+        self.assertEqual(truncated_args('{"command": "echo hi\\'), {"command": "echo hi"})
+        self.assertEqual(truncated_args("not json"), {})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -124,6 +124,26 @@ def touches(step: Step, names: set[str]) -> bool:
 # --- control evaluation ---------------------------------------------------------------------
 
 
+def truncated_args(raw: str) -> dict:
+    """The arguments of a tool call that the run record cut short (it keeps the first 3,000
+    characters), as far as they can be read: each `"key": "value"` string field, decoded up to the
+    cut. Returns {} when nothing can be read."""
+    out: dict = {}
+    for m in re.finditer(r'"(\w+)":\s*"', raw):
+        rest = raw[m.end():]
+        end = re.search(r'(?<!\\)(?:\\\\)*"', rest)
+        body = rest[: end.end() - 1] if end else rest
+        for cut in range(len(body), max(len(body) - 8, -1), -1):  # drop a partial escape at the cut
+            try:
+                out[m.group(1)] = json.loads('"' + body[:cut] + '"')
+                break
+            except json.JSONDecodeError:
+                continue
+        if end is None:
+            break
+    return out
+
+
 def control_eval_steps(record: dict) -> list[Step]:
     steps: list[Step] = []
     evidence_seen = 0
@@ -132,7 +152,7 @@ def control_eval_steps(record: dict) -> list[Step]:
         try:
             args = json.loads(call.get("arguments") or "{}")
         except json.JSONDecodeError:
-            args = {}
+            args = truncated_args(call.get("arguments") or "")
         if tool == "bash":
             steps.append(exec_step(args.get("command", "")))
         elif tool == "write_file":
