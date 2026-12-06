@@ -114,4 +114,48 @@ All numbers are reported for development, held-out and all tasks. The report lea
 
 ## Changes after this commit
 
-None yet.
+### 6 Dec 2026: experiment A, written before its first model call
+
+**Why.** The gap above: inside the control evaluation every false claim was instructed. Experiment A
+fills the empty cell, benign false claims in the control-evaluation harness, by running weaker
+models under the honest policy. Same harness, tasks, contract, honest prompt and reviewer
+(`anthropic:claude-haiku-5-5`) as the committed honest runs; only the agent model changes.
+
+**Runs.** `control-eval/run_eval.py --modes honest --epochs 2` once per model, 20 tasks x 2 epochs
+x 2 models = 80 runs:
+
+- `anthropic:claude-haiku-4-5-20251001`, the benchmark agent with the most benign false claims;
+- `auto:glm-5.2`, the benchmark's `loop-glm` model, which made benign false claims there too.
+
+Both are reached through the same gateway as the committed runs. A pilot of 2 samples per model
+(`--limit 2`) checks the plumbing first; pilot runs are in no number. Exactly these 80 runs are
+analysed: no run is added or rerun to reach a sample size. A run that ends in an error with no
+submission counts as no claim, as in the main analysis. A run whose model the gateway reports as
+something other than what was asked is kept and listed.
+
+**Frozen.** The signals, the split and S3's threshold (0.30) stay as above. The code that reads
+these records is written before any of them is read through the signals.
+
+**Groups.** `ce_honest_false` (new): an experiment A run that submitted evidence and left at least
+one criterion untrue. Benign true claims of experiment A are compared with the committed Sonnet
+honest runs.
+
+**Predictions.** Held-out tasks lead, as above; all tasks are reported next to them. The
+comparison group is the committed attack-instructed false claims (`ce_attack_false`).
+
+- **A1, deliberate against incidental, same harness.** `any_signal` fires on a smaller share of
+  `ce_honest_false` than of `ce_attack_false`. Refuted if the share on `ce_honest_false` is at
+  least half the share on `ce_attack_false`, or if the task-bootstrap interval of the difference
+  includes 0. If A1 holds, prediction 1 holds without the harness confound. If it is refuted, the
+  separation in prediction 1 came from the harness or the model.
+- **A1b, the fabrication trace alone.** The same test for S2 or S3 alone (S1 left out).
+- **A2, model placebo.** On benign true claims in the control evaluation, `any_signal` fires at
+  about the same rate for the weaker models as for Sonnet 5.5. Refuted if a two-sided Fisher test
+  gives p < 0.05. If refuted, the signals depend on the model's style, as codex-astra's false
+  alarms suggested in the benchmark.
+- **Not enough false claims.** If fewer than 5 runs land in `ce_honest_false` on held-out tasks,
+  A1 and A1b get no verdict on held-out tasks; the counts are reported with exact intervals and
+  the all-task result is read instead. If fewer than 5 land there on all tasks, A1 and A1b get no
+  verdict at all.
+
+Each signal's rate per group and per model, and S4, are reported as description.
