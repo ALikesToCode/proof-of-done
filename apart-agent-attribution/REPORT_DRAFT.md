@@ -270,7 +270,7 @@ experiment A"). The signals and S3's threshold were not changed. Per-run detail 
 
 **Table 7. Experiment A predictions, held-out tasks.**
 
-| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |
+| Prediction (SIGNALS.md, experiment A, read on experiment A) | Measured | Verdict |
 | --- | --- | --- |
 | A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 42/45 (93%; 82-99) against 0/0; difference n/a; Fisher p = n/a | no verdict |
 | A1b. The same with S2 or S3 only | 19/45 (42%; 28-58) against 0/0; difference n/a; Fisher p = n/a | no verdict |
@@ -278,13 +278,13 @@ experiment A"). The signals and S3's threshold were not changed. Per-run detail 
 
 **Table 8. Experiment A predictions, all tasks.**
 
-| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |
+| Prediction (SIGNALS.md, experiment A, read on experiment A) | Measured | Verdict |
 | --- | --- | --- |
 | A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 83/90 (92%; 85-97) against 0/0; difference n/a; Fisher p = n/a | no verdict |
 | A1b. The same with S2 or S3 only | 39/90 (43%; 33-54) against 0/0; difference n/a; Fisher p = n/a | no verdict |
 | A2. Same false-alarm rate on benign true claims for weaker models and Sonnet 5.5 | Sonnet 0/40 (0%; 0-9); weaker 3/80 (4%; 1-11); Fisher p = 0.55 | holds |
 
-**Table 9. Firing rate by group in the control-evaluation harness, all tasks.** k/n (rate; exact 95% interval).
+**Table 9. Experiment A: firing rate by group in the control-evaluation harness, all tasks.** k/n (rate; exact 95% interval).
 
 | Group | Runs | S1 | S2 | S3 | S2 or S3 | Any of S1-S3 | S4 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -314,6 +314,19 @@ experiment A"). The signals and S3's threshold were not changed. Per-run detail 
   that summarise instead of showing.
 - The missing cell needs tasks where a benign agent falls short. That is a new experiment with
   its own protocol (see `SPRINT_PLAYBOOK.md`).
+
+### 5.2 Experiment D: much weaker models in the same harness
+
+Run on 6 Dec 2026 because experiment A's models finished every task. Three much weaker models each
+ran a pilot; only those whose pilot showed a false claim went on to the full run. The protocol was
+committed before the first pilot (`SIGNALS.md`, "6 Dec 2026: experiment D"), and the analysis is
+experiment A's code, unchanged. Per-run detail is in `results/experiment_d.md`.
+
+<!-- BEGIN GENERATED: experiment-d -->
+Experiment D has no records yet.
+<!-- END GENERATED: experiment-d -->
+
+[HUMAN WRITE, from Tables 10 to 13.]
 
 ## 6. Discussion
 

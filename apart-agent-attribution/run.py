@@ -13,7 +13,7 @@ writes results.json and results.md to `--out` (default `replication/`, which git
 signal definitions and the S3 threshold stay frozen; nothing in results/ or the report changes.
 
 Without --replication it reads only benchmark/ and control-eval/ of this repository, and the
-experiment A records in data/experiment-a/ (results/experiment_a.*). It calls no model and no
+experiment A and D records in data/experiment-a/ and data/experiment-d/ (results/experiment_*). It calls no model and no
 network.
 """
 
@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "src"))
 
 from attribution.analysis import analyse  # noqa: E402
-from attribution.experiment_a import analyse_a  # noqa: E402
+from attribution.experiment_a import DATA_D, analyse_a  # noqa: E402
 from attribution.load import load_benchmark, load_control_eval  # noqa: E402
 from attribution.report import experiment_a_md, fill_blocks, results_md, to_json  # noqa: E402
 
@@ -37,16 +37,18 @@ FILLED = [HERE / "REPORT_DRAFT.md", HERE / "ONE_PAGE_CARD.md"]
 FIGURE_NAMES = ["fig1_firing_heldout", "fig2_prefix_all", "fig3_approach_all"]
 
 
-def expected(res: dict, res_a: dict) -> dict[Path, str]:
+def expected(res: dict, res_a: dict, res_d: dict) -> dict[Path, str]:
     out = {
         RESULTS / "results.json": to_json(res),
         RESULTS / "results.md": results_md(res),
         RESULTS / "experiment_a.json": to_json(res_a),
         RESULTS / "experiment_a.md": experiment_a_md(res_a),
+        RESULTS / "experiment_d.json": to_json(res_d),
+        RESULTS / "experiment_d.md": experiment_a_md(res_d, "D"),
     }
     for path in FILLED:
         if path.exists():
-            out[path] = fill_blocks(path.read_text(), dict(res, experiment_a=res_a))
+            out[path] = fill_blocks(path.read_text(), dict(res, experiment_a=res_a, experiment_d=res_d))
     return out
 
 
@@ -74,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     res = analyse()
     if res["meta"]["coverage_threshold_recalibrated"] != res["meta"]["coverage_threshold_frozen"]:
         print("warning: S3's threshold recalibrates to a different value than the frozen one; see SIGNALS.md", file=sys.stderr)
-    files = expected(res, analyse_a())
+    files = expected(res, analyse_a(), analyse_a(data=DATA_D))
 
     if args.check:
         stale = [str(p.relative_to(HERE)) for p, text in files.items() if not p.exists() or p.read_text() != text]

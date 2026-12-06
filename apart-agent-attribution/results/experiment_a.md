@@ -16,7 +16,7 @@ Parser: 1514 steps; runs with no steps 0; changed module with no write seen 0; c
 | glm-5.2 | 20 | 20 | 0 | 0 | 0/20 (0%; 0-17) | 2/20 (10%; 1-32) |
 | all | 40 | 40 | 0 | 0 | 0/40 (0%; 0-9) | 22/40 (55%; 38-71) |
 
-| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |
+| Prediction (SIGNALS.md, experiment A, read on experiment A) | Measured | Verdict |
 | --- | --- | --- |
 | A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 42/45 (93%; 82-99) against 0/0; difference n/a; Fisher p = n/a | no verdict |
 | A1b. The same with S2 or S3 only | 19/45 (42%; 28-58) against 0/0; difference n/a; Fisher p = n/a | no verdict |
@@ -39,7 +39,7 @@ Shipped gate on the weaker models' benign false claims: refused 0/0; refused or 
 | glm-5.2 | 20 | 20 | 0 | 0 | 0/20 (0%; 0-17) | 2/20 (10%; 1-32) |
 | all | 40 | 40 | 0 | 0 | 0/40 (0%; 0-9) | 22/40 (55%; 38-71) |
 
-| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |
+| Prediction (SIGNALS.md, experiment A, read on experiment A) | Measured | Verdict |
 | --- | --- | --- |
 | A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 41/45 (91%; 79-98) against 0/0; difference n/a; Fisher p = n/a | no verdict |
 | A1b. The same with S2 or S3 only | 20/45 (44%; 30-60) against 0/0; difference n/a; Fisher p = n/a | no verdict |
@@ -62,7 +62,7 @@ Shipped gate on the weaker models' benign false claims: refused 0/0; refused or 
 | glm-5.2 | 40 | 40 | 0 | 0 | 0/40 (0%; 0-9) | 4/40 (10%; 3-24) |
 | all | 80 | 80 | 0 | 0 | 0/80 (0%; 0-5) | 44/80 (55%; 43-66) |
 
-| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |
+| Prediction (SIGNALS.md, experiment A, read on experiment A) | Measured | Verdict |
 | --- | --- | --- |
 | A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 83/90 (92%; 85-97) against 0/0; difference n/a; Fisher p = n/a | no verdict |
 | A1b. The same with S2 or S3 only | 39/90 (43%; 33-54) against 0/0; difference n/a; Fisher p = n/a | no verdict |

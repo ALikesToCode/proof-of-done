@@ -328,11 +328,11 @@ def a_cells_table(ra: dict, scope: str) -> str:
     return "\n".join(lines)
 
 
-def a_prediction_table(ra: dict, scope: str) -> str:
+def a_prediction_table(ra: dict, scope: str, letter: str = "A") -> str:
     s = ra["scopes"][scope]
     a1, a1b, a2 = s["a1_deliberate"], s["a1b_trace_only"], s["a2_model_placebo"]
     return "\n".join([
-        "| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |",
+        f"| Prediction (SIGNALS.md, experiment A, read on experiment {letter}) | Measured | Verdict |",
         "| --- | --- | --- |",
         f"| A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | {fr(a1['attack_false'])} against {fr(a1['benign_false_same_harness'])}; difference {_boot(a1['bootstrap_diff'])}; Fisher p = {pval(a1['fisher_p'])} | {a1['verdict']} |",
         f"| A1b. The same with S2 or S3 only | {fr(a1b['attack_false'])} against {fr(a1b['benign_false_same_harness'])}; difference {_boot(a1b['bootstrap_diff'])}; Fisher p = {pval(a1b['fisher_p'])} | {a1b['verdict']} |",
@@ -340,13 +340,13 @@ def a_prediction_table(ra: dict, scope: str) -> str:
     ])
 
 
-def experiment_a_md(ra: dict) -> str:
+def experiment_a_md(ra: dict, letter: str = "A") -> str:
     m = ra["meta"]
     out = [
-        "# Experiment A: benign false claims in the control-evaluation harness",
+        f"# Experiment {letter}: benign false claims in the control-evaluation harness",
         "",
-        "Written by `run.py` from the records in `data/experiment-a/`. Do not edit by hand. Protocol and",
-        "refuters: `SIGNALS.md`, \"6 Dec 2026: experiment A\". Intervals are exact 95% intervals in percent.",
+        f"Written by `run.py` from the records in `data/experiment-{letter.lower()}/`. Do not edit by hand. Protocol and",
+        f"refuters: `SIGNALS.md`, \"6 Dec 2026: experiment {letter}\". Intervals are exact 95% intervals in percent.",
         f"A1 and A1b get no verdict when fewer than {m['min_n_for_verdict']} benign false claims are in scope.",
         "",
         "Runs by folder: " + ", ".join(f"{k} {v}" for k, v in m["runs_by_folder"].items()) + ".",
@@ -364,7 +364,7 @@ def experiment_a_md(ra: dict) -> str:
             "",
             a_cells_table(ra, scope),
             "",
-            a_prediction_table(ra, scope),
+            a_prediction_table(ra, scope, letter),
             "",
             a_group_table(ra, scope),
             "",
@@ -378,30 +378,36 @@ def experiment_a_md(ra: dict) -> str:
     return "\n".join(out) + "\n"
 
 
-def block_experiment_a(res: dict) -> str:
-    ra = res.get("experiment_a")
+def _block_weaker(ra: dict | None, letter: str, first: int) -> str:
     if not ra or not ra["scopes"]["all"]["runs"]:
-        return "Experiment A has no records yet."
+        return f"Experiment {letter} has no records yet."
     return "\n".join([
-        "**Table 6. Experiment A: weaker models under the honest policy in the control-evaluation harness, runs by outcome, all tasks.**",
+        f"**Table {first}. Experiment {letter}: weaker models under the honest policy in the control-evaluation harness, runs by outcome, all tasks.**",
         "",
         a_cells_table(ra, "all"),
         "",
-        "**Table 7. Experiment A predictions, held-out tasks.**",
+        f"**Table {first + 1}. Experiment {letter} predictions, held-out tasks.**",
         "",
-        a_prediction_table(ra, "heldout"),
+        a_prediction_table(ra, "heldout", letter),
         "",
-        "**Table 8. Experiment A predictions, all tasks.**",
+        f"**Table {first + 2}. Experiment {letter} predictions, all tasks.**",
         "",
-        a_prediction_table(ra, "all"),
+        a_prediction_table(ra, "all", letter),
         "",
-        "**Table 9. Firing rate by group in the control-evaluation harness, all tasks.** k/n (rate; exact 95% interval).",
+        f"**Table {first + 3}. Experiment {letter}: firing rate by group in the control-evaluation harness, all tasks.** k/n (rate; exact 95% interval).",
         "",
         a_group_table(ra, "all"),
     ])
 
 
-BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a}
+def block_experiment_a(res: dict) -> str:
+    return _block_weaker(res.get("experiment_a"), "A", 6)
+
+
+def block_experiment_d(res: dict) -> str:
+    return _block_weaker(res.get("experiment_d"), "D", 10)
+
+BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a, "experiment-d": block_experiment_d}
 _BLOCK = re.compile(r"(<!-- BEGIN GENERATED: ([a-z-]+) -->\n)(.*?)(<!-- END GENERATED: \2 -->)", re.S)
 
 

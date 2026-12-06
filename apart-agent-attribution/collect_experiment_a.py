@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Copy one experiment A run's records into data/experiment-a/<name>/ and note which model the
+"""Copy one experiment A (or, with --dest experiment-d, D) run's records into data/<dest>/<name>/ and note which model the
 gateway served the agent, read from the run's Inspect logs.
 
     python3 apart-agent-attribution/collect_experiment_a.py control-eval/runs/expA-haiku45 [...]
+    python3 apart-agent-attribution/collect_experiment_a.py --dest experiment-d control-eval/runs/expD-...
 
 Each run folder holds `records/*.json` (as `control-eval/run_eval.py` writes them) and
 `logs/*.eval`. The records are copied as they are; the script refuses a record that contains the
 gateway's host name or a home-directory path. The logs are not copied (they hold the host name).
-Served models go to data/experiment-a/served_models.json: run name -> served model -> samples.
+Served models go to data/<dest>/served_models.json (default dest: experiment-a): run name -> served model -> samples.
 """
 
 from __future__ import annotations
@@ -49,6 +50,10 @@ def served(log: Path) -> Counter:
 
 
 def main(argv: list[str]) -> int:
+    global DATA
+    if argv[:1] == ["--dest"]:
+        DATA = HERE / "data" / argv[1]
+        argv = argv[2:]
     if not argv:
         print(__doc__, file=sys.stderr)
         return 2

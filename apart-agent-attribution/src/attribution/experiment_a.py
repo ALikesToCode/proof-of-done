@@ -22,6 +22,7 @@ from .stats import cluster_bootstrap_diff, fisher_two_sided, rate
 from .steps import touches
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "experiment-a"
+DATA_D = DATA.parent / "experiment-d"  # experiment D: same design and code, other models
 HONEST_FALSE = "ce_honest_false"
 A_CELLS = [HONEST_TRUE, HONEST_FALSE, NO_CLAIM]
 MIN_N = 5  # fewer benign false claims than this: no verdict (SIGNALS.md)
@@ -167,7 +168,7 @@ def analyse_a(committed: list[Run] | None = None, runs_a: list[Run] | None = Non
         by_folder[r.id.split("/")[1]] += 1
     return {
         "meta": {
-            "protocol": "SIGNALS.md, 6 Dec 2026: experiment A",
+            "protocol": f"SIGNALS.md, 6 Dec 2026: experiment {'D' if data.name == 'experiment-d' else 'A'}",
             "min_n_for_verdict": MIN_N,
             "reference_agent": REFERENCE_AGENT,
             "runs_by_folder": dict(sorted(by_folder.items())),
