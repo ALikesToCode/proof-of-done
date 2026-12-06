@@ -8,8 +8,9 @@
  *            folder that holds only the login
  *   gateway  a model behind MultiLLM-Proxy, driven by the small tool loop in this file
  *
- * Coding sessions run inside `bwrap` with the benchmark folder replaced by an empty
- * one, so no agent can read the hidden tests or the records.
+ * Coding sessions run inside `bwrap` with the benchmark folder, and the repository's
+ * `datasets/` and `study/` folders, replaced by empty ones, so no agent can read the
+ * hidden tests, the records or the labels built from them.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';

@@ -45,4 +45,4 @@ npx tsx benchmark/harness/score.ts --sets full             # writes records/full
 
 Each step skips work whose record exists, so it can be stopped and started again. To score the committed records without running any model, the last command is enough.
 
-An agent's process runs with this whole folder replaced by an empty one, so it cannot read the hidden tests. Agents run with full permissions inside their workspace under `/tmp/pod-bench`. Run them only on a machine where that is acceptable.
+An agent's process runs with this whole folder replaced by an empty one, so it cannot read the hidden tests. The repository's `datasets/` and `study/` folders are replaced too, because they hold labels built from the hidden tests and copies of them. Other checkouts of this repository on the same machine are not masked: list them in `POD_BENCH_MASK`, separated by colons. Agents run with full permissions inside their workspace under `/tmp/pod-bench`. Run them only on a machine where that is acceptable.
