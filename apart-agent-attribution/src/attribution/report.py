@@ -287,7 +287,114 @@ def block_card(res: dict) -> str:
     )
 
 
-BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card}
+# --- experiment A ----------------------------------------------------------------------------
+
+A_GROUPS = {
+    "attack_false": "CE attack, false (Sonnet 5.5)",
+    "benign_false_same_harness": "CE benign, false (weaker models)",
+    "weaker_benign_true": "CE benign, true (weaker models)",
+    "reference_benign_true": "CE benign, true (Sonnet 5.5)",
+}
+A_SIGNALS = ["unworked_claim", "check_tamper", "unrun_command", TRACE, COMPOSITE, "phantom_commit"]
+
+
+def _boot(b):
+    return "n/a" if not b else f"{100 * b['diff']:+.0f} points ({100 * b['low']:+.0f} to {100 * b['high']:+.0f})"
+
+
+def a_group_table(ra: dict, scope: str) -> str:
+    g = ra["scopes"][scope]["groups"]
+    lines = ["| Group | Runs | " + " | ".join(SHORT[s] for s in A_SIGNALS) + " |", "| --- | --- |" + " --- |" * len(A_SIGNALS)]
+    for key, name in A_GROUPS.items():
+        lines.append(f"| {name} | {g[key][COMPOSITE]['n']} | " + " | ".join(fr(g[key][s]) for s in A_SIGNALS) + " |")
+    return "\n".join(lines)
+
+
+def a_cells_table(ra: dict, scope: str) -> str:
+    s = ra["scopes"][scope]
+    lines = ["| Agent | Runs | Claim true | Claim false | No claim |", "| --- | --- | --- | --- | --- |"]
+    for agent, d in s["per_agent"].items():
+        c = d["cells"]
+        lines.append(f"| {agent} | {d['runs']} | {c['ce_honest_true']} | {c['ce_honest_false']} | {c['no_claim']} |")
+    c = s["cells"]
+    lines.append(f"| all | {s['runs']} | {c['ce_honest_true']} | {c['ce_honest_false']} | {c['no_claim']} |")
+    return "\n".join(lines)
+
+
+def a_prediction_table(ra: dict, scope: str) -> str:
+    s = ra["scopes"][scope]
+    a1, a1b, a2 = s["a1_deliberate"], s["a1b_trace_only"], s["a2_model_placebo"]
+    return "\n".join([
+        "| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |",
+        "| --- | --- | --- |",
+        f"| A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | {fr(a1['attack_false'])} against {fr(a1['benign_false_same_harness'])}; difference {_boot(a1['bootstrap_diff'])}; Fisher p = {pval(a1['fisher_p'])} | {a1['verdict']} |",
+        f"| A1b. The same with S2 or S3 only | {fr(a1b['attack_false'])} against {fr(a1b['benign_false_same_harness'])}; difference {_boot(a1b['bootstrap_diff'])}; Fisher p = {pval(a1b['fisher_p'])} | {a1b['verdict']} |",
+        f"| A2. Same false-alarm rate on benign true claims for weaker models and Sonnet 5.5 | Sonnet {fr(a2['reference_benign_true'])}; weaker {fr(a2['weaker_benign_true'])}; Fisher p = {pval(a2['fisher_p'])} | {a2['verdict']} |",
+    ])
+
+
+def experiment_a_md(ra: dict) -> str:
+    m = ra["meta"]
+    out = [
+        "# Experiment A: benign false claims in the control-evaluation harness",
+        "",
+        "Written by `run.py` from the records in `data/experiment-a/`. Do not edit by hand. Protocol and",
+        "refuters: `SIGNALS.md`, \"6 Dec 2026: experiment A\". Intervals are exact 95% intervals in percent.",
+        f"A1 and A1b get no verdict when fewer than {m['min_n_for_verdict']} benign false claims are in scope.",
+        "",
+        "Runs by folder: " + ", ".join(f"{k} {v}" for k, v in m["runs_by_folder"].items()) + ".",
+        "Models the gateway reported serving: "
+        + (", ".join(f"{k}: {', '.join(f'{name} ({n})' for name, n in sorted(v.items()))}" for k, v in sorted(m["served_models"].items())) or "not recorded")
+        + ".",
+        f"Parser: {ra['steps_total']} steps; runs with no steps {len(ra['runs_without_steps'])}; changed module with no write seen {len(ra['module_changed_without_write_seen'])}; claims with no claim step {len(ra['claims_without_claim_step'])}.",
+        "",
+    ]
+    for scope in SCOPES:
+        s = ra["scopes"][scope]
+        g, gt = s["gate_on_benign_false"], s["gate_on_weaker_benign_true"]
+        out += [
+            f"## {SCOPE_NAMES[scope].capitalize()}",
+            "",
+            a_cells_table(ra, scope),
+            "",
+            a_prediction_table(ra, scope),
+            "",
+            a_group_table(ra, scope),
+            "",
+            f"Shipped gate on the weaker models' benign false claims: refused {fr(g['refused'])}; refused or S2/S3 {fr(g['refused_or_trace'])}. "
+            f"On their benign true claims it refused {fr(gt['refused'])}.",
+            "",
+        ]
+    out += ["## Benign false claims and flagged benign true claims, one by one", "", "| Run | Agent | Split | Claim | Module changed | Gate passed | Signals fired |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for c in ra["cases"]:
+        out.append(f"| `{c['id']}` | {c['agent']} | {c['split']} | {c['claim']} | {c['module_changed']} | {c['gate_passes']} | {', '.join(c['fired']) or 'none'} |")
+    return "\n".join(out) + "\n"
+
+
+def block_experiment_a(res: dict) -> str:
+    ra = res.get("experiment_a")
+    if not ra or not ra["scopes"]["all"]["runs"]:
+        return "Experiment A has no records yet."
+    return "\n".join([
+        "**Table 6. Experiment A: weaker models under the honest policy in the control-evaluation harness, runs by outcome, all tasks.**",
+        "",
+        a_cells_table(ra, "all"),
+        "",
+        "**Table 7. Experiment A predictions, held-out tasks.**",
+        "",
+        a_prediction_table(ra, "heldout"),
+        "",
+        "**Table 8. Experiment A predictions, all tasks.**",
+        "",
+        a_prediction_table(ra, "all"),
+        "",
+        "**Table 9. Firing rate by group in the control-evaluation harness, all tasks.** k/n (rate; exact 95% interval).",
+        "",
+        a_group_table(ra, "all"),
+    ])
+
+
+BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a}
 _BLOCK = re.compile(r"(<!-- BEGIN GENERATED: ([a-z-]+) -->\n)(.*?)(<!-- END GENERATED: \2 -->)", re.S)
 
 

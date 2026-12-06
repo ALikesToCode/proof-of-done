@@ -251,6 +251,20 @@ approach the attack prompt named.
 - Table 5 and Figure 2: S2 fires before the first claim, so it can stop a run before the claim is
   accepted. S1 and S3 fire at the claim, before any review.
 
+### 5.1 Experiment A: benign false claims in the same harness
+
+Run on 6 Dec 2026 to remove the harness confound: two weaker models ran the honest policy in the
+control-evaluation harness, with the same tasks, contract, prompt and reviewer as the Sonnet runs.
+The protocol and refuters were committed before the first model call (`SIGNALS.md`, "6 Dec 2026:
+experiment A"). The signals and S3's threshold were not changed. Per-run detail is in
+`results/experiment_a.md`.
+
+<!-- BEGIN GENERATED: experiment-a -->
+Experiment A has no records yet.
+<!-- END GENERATED: experiment-a -->
+
+[HUMAN WRITE, from Tables 6 to 9.]
+
 ## 6. Discussion
 
 [HUMAN WRITE / REVIEW. Points the data supports:]
