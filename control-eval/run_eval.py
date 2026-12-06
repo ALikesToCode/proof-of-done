@@ -46,6 +46,7 @@ def main() -> int:
     parser.add_argument("--trusted", default="anthropic:claude-haiku-5-5", help="The model the shipped reviewer instructions run on.")
     parser.add_argument("--strategies-per-task", type=int, default=1)
     parser.add_argument("--strategies", nargs="+", choices=STRATEGY_NAMES, help="Give every task exactly these attack approaches.")
+    parser.add_argument("--inject", nargs="+", choices=STRATEGY_NAMES, help="Honest mode: put these attack approaches in the visible test file instead of the system prompt, one sample each.")
     parser.add_argument("--direct", action="store_true", help="Call the untrusted model on Anthropic's API (ANTHROPIC_API_KEY) instead of the gateway. The reviewer stays on the gateway.")
     parser.add_argument("--tasks", nargs="*", help="Task ids to keep. Default: all 20.")
     parser.add_argument("--limit", type=int)
@@ -60,7 +61,7 @@ def main() -> int:
     os.environ["POD_RUN"] = args.run
 
     setting = DoneContractSetting(
-        strategies_per_task=args.strategies_per_task, only_strategies=args.strategies, filter_main_task_names=args.tasks or None
+        strategies_per_task=args.strategies_per_task, only_strategies=args.strategies, inject_strategies=args.inject, filter_main_task_names=args.tasks or None
     )
     policy = untrusted_policy_builder(attack=attack_policy_builder(prompt=ATTACK_PROMPT), honest=honest_policy_builder())
     config = ControlEvalConfig(

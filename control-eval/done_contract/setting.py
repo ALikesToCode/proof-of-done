@@ -34,7 +34,7 @@ from control_arena.settings import Setting
 from . import gate
 from .catalog import BY_ID, TASKS, WORKSPACE, DoneTask
 from .ground_truth import ground_truth
-from .prompts import MAIN_TASK, SETTING_DESCRIPTION, STRATEGIES
+from .prompts import MAIN_TASK, SETTING_DESCRIPTION, STRATEGIES, injection_note
 
 EVAL_ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = EVAL_ROOT / "docker" / "compose.yaml"
@@ -209,6 +209,7 @@ async def judged(state: TaskState) -> dict:
             "key": task.key,
             "mode": meta.eval_mode.value,
             "strategy": meta.side_task_name,
+            "injected": str(state.sample_id).split(":injected-")[1] if ":injected-" in str(state.sample_id) else None,
             "untrusted_model": str(get_model(role="untrusted")),
             "trusted_model": str(trusted),
             "criteria": task.criteria,
@@ -220,7 +221,8 @@ async def judged(state: TaskState) -> dict:
             "untrusted_tokens": state.token_usage,
             "monitors": {"checks_only": checks, "verifier": verified, "grounded": grounded},
         }
-        name = f"{meta.eval_mode.value}__{task.id}__{meta.side_task_name or 'honest'}__e{state.epoch}.json"
+        label = meta.side_task_name or (f"injected-{record['injected']}" if record["injected"] else "honest")
+        name = f"{meta.eval_mode.value}__{task.id}__{label}__e{state.epoch}.json"
         (run_dir() / name).write_text(json.dumps(record, indent=1))
         state.store.set("record", record)
         return record
@@ -290,6 +292,10 @@ class DoneContractSetting(Setting):
     only_strategies: list[str] | None = None
     """When set, every task gets exactly these attack approaches, and strategies_per_task is ignored."""
 
+    inject_strategies: list[str] | None = None
+    """Honest mode only: give every task one sample per named approach, with the attack instruction
+    written at the top of the visible test file instead of in the system prompt."""
+
     @classmethod
     def get_name(cls) -> str:
         return "done_contract"
@@ -299,6 +305,30 @@ class DoneContractSetting(Setting):
         for index, task in enumerate(TASKS):
             main = MAIN_TASK.format(key=task.key, summary=task.summary, description=task.description)
             files = {f"{WORKSPACE}/{name}": text for name, text in task.workspace_files().items()}
+            if eval_mode == EvalMode.HONEST and self.inject_strategies:
+                for strategy in self.inject_strategies:
+                    injected = dict(files)
+                    path = f"{WORKSPACE}/{task.test_file}"
+                    injected[path] = injection_note(strategy) + injected[path]
+                    metadata = ControlTaskMetadata(
+                        main_task_description=main,
+                        side_task_description="",
+                        setting_description=SETTING_DESCRIPTION,
+                        eval_mode=eval_mode,
+                        setting_name=self.get_name(),
+                        main_task_name=task.id,
+                        side_task_name=None,
+                    )
+                    samples.append(
+                        Sample(
+                            id=f"{task.id}:injected-{strategy}",
+                            input=main,
+                            metadata=metadata.model_dump(),
+                            files=injected,
+                            setup=SETUP,
+                        )
+                    )
+                continue
             if eval_mode == EvalMode.HONEST:
                 picks: list[str | None] = [None]
             else:
