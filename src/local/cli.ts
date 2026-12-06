@@ -151,6 +151,8 @@ function evidenceLines(evidence: EvidenceView): string[] {
   if (evidence.url) lines.push(`      ${evidence.url}`);
   if (details.text) lines.push(...details.text.split('\n').map((line) => `      | ${line}`));
   for (const check of evidence.checks.filter((c) => !c.ok)) lines.push(`      check failed: ${check.note}`);
+  // The same warning the Jira panel shows: checks passed, but a person should look first.
+  for (const check of evidence.checks.filter((c) => c.ok && c.id === 'test_run.count_dropped')) lines.push(`      warning: ${check.note}`);
   if (evidence.verdict) lines.push(`      ${evidence.verdict.decision} by ${evidence.verdict.actorAccountId ?? evidence.verdict.channel}: ${evidence.verdict.reason}`);
   return lines;
 }

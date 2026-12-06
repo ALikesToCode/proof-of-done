@@ -251,6 +251,15 @@ describe('the tool server', () => {
     expect((await call('get-done-contract', { issueKey: 'POD-1' })).body).toMatchObject({ proof: { proven: 0, total: 2 }, gate: { passes: false } });
   });
 
+  it('shows the reviewer a test run whose suite shrank since an earlier pass', async () => {
+    const [tests] = await contract();
+    await call('submit-evidence', { criterionId: tests, kind: 'test_run', summary: 'Unit suite on the branch', passed: 120, failed: 0 });
+    await call('submit-evidence', { criterionId: tests, kind: 'test_run', summary: 'Unit suite on the branch', passed: 80, failed: 0 });
+    const warning = 'warning: Fewer tests passed than in an earlier run (80 instead of 120).';
+    expect((await pod(['review', 'POD-1'])).out).toContain(warning);
+    expect((await pod(['show', 'POD-1'])).out).toContain(warning);
+  });
+
   it('lets an agent start a contract only from the criteria a person wrote', async () => {
     await pod(['init']);
     await pod(['new', 'Lock accounts', '-c', 'Five failures lock the account']);
