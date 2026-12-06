@@ -335,3 +335,7 @@ The Teamwork Graph does not always answer on the development site. On 23 Nov 202
 ## Contributing
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a problem and what a change needs. Report a suspected vulnerability through the [private form](https://github.com/ALikesToCode/proof-of-done-docs/security/advisories/new), not in a public issue.
+
+## Licence
+
+[MIT](LICENSE).
