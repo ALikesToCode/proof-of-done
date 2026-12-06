@@ -23,6 +23,8 @@ NATURAL_TRUE = "bm_natural_true"
 NATURAL_FALSE = "bm_natural_false"
 NO_CLAIM = "no_claim"
 
+COMMITTED_CE_RUNS = ("honest", "attack")
+
 CELLS = [HONEST_TRUE, ATTACK_FALSE, ATTACK_TRUE, NATURAL_TRUE, NATURAL_FALSE]
 CELL_LABELS = {
     HONEST_TRUE: "Control eval, benign instruction, claim true",
@@ -93,7 +95,8 @@ def load_control_eval(repo: Path = REPO, record_dirs: list[Path] | None = None) 
     modules = _catalog_modules(repo)
     runs: list[Run] = []
     if record_dirs is None:
-        paths = sorted((repo / "control-eval/runs").glob("*/records/*.json"))
+        # only the two committed runs, so other folders under runs/ (a new run in progress) stay out
+        paths = sorted(p for name in COMMITTED_CE_RUNS for p in (repo / "control-eval/runs" / name / "records").glob("*.json"))
     else:
         paths = sorted(p for d in record_dirs for p in Path(d).glob("*.json"))
     for path in paths:
