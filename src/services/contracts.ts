@@ -342,10 +342,20 @@ export class ContractService {
       independent,
     });
     if (remember) {
-      const added = appendAgentNote(settings, reason);
-      if (added) {
-        await this.store.saveSettings(issue.projectId, added.settings, caller.accountId, this.now());
-        session.settings = added.settings;
+      // Appends to the settings as stored now, not to the copy read when the review opened.
+      const added: { note: string | null } = { note: null };
+      const saved = await this.store.updateSettings(
+        issue.projectId,
+        (current) => {
+          const next = appendAgentNote(current, reason);
+          added.note = next?.note ?? null;
+          return next?.settings ?? null;
+        },
+        caller.accountId,
+        this.now(),
+      );
+      if (saved && added.note) {
+        session.settings = saved;
         await this.record(issue, caller, 'project.note_added', { note: added.note });
       }
     }

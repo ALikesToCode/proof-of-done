@@ -397,4 +397,34 @@ describe('what a coding agent is told', () => {
     expect((await receipts.accept(key, body({ commit: C, passed: 44, failed: 0 }))).outcome).toBe('recorded');
     expect((await view()).criteria[0]!.state).toBe('proven');
   });
+
+  it('holds a rerun of the same commit for review when fewer tests pass, until a person accepts it', async () => {
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    // The same commit again, with only 12 tests passing: the earlier automatic acceptance no longer stands.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    const held = await view();
+    expect(held.criteria[0]!.state).toBe('submitted');
+    expect(held.summary.state).not.toBe('proven');
+    const [rerun, earlier] = held.criteria[0]!.evidence;
+    expect(rerun!.standing).toBe('pending');
+    expect(earlier!.standing).toBe('rejected');
+    expect(earlier!.verdict).toMatchObject({
+      channel: 'ci',
+      reason: 'A rerun of the same commit (aaaaaaa) passed fewer tests (12 instead of 43), so this result waits for a person to review the rerun.',
+    });
+
+    // A person checks the drop and accepts the rerun: the criterion is proven again.
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: rerun!.id, decision: 'accepted', reason: 'Flaky suite split out.' });
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
+  it('proves a rerun of the same commit again once as many tests pass as before', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0, exitCode: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
 });
