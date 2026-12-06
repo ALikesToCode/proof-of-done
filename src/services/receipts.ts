@@ -211,6 +211,7 @@ export class ReceiptService {
         continue;
       }
       const countDropped = checks.some((check) => check.id === 'test_run.count_dropped');
+      if (countDropped && previousPassed !== null) await this.holdEarlierRuns(issue, criterion, evidence, before, previousPassed);
       if (!settings.pipelineProves || countDropped) continue;
       const verdict: Verdict = {
         id: newId(now),
@@ -239,6 +240,54 @@ export class ReceiptService {
 
     await this.settle(issue, before, receipt.details.commit, settings);
     return passing ? 'recorded' : 'recorded_failing';
+  }
+
+  /**
+   * A rerun of a commit passed fewer tests than before. The newest run of a commit is the
+   * pipeline's word on it, so the acceptance the pipeline gave an earlier run of the same
+   * commit no longer stands, and the rerun waits for a person. Acceptances a person gave
+   * are left alone: that person reviewed what they accepted.
+   */
+  private async holdEarlierRuns(
+    issue: IssueInfo,
+    criterion: Criterion,
+    rerun: Evidence,
+    before: ContractBundle,
+    previousPassed: number,
+  ): Promise<void> {
+    const commit = rerun.details.commit ?? '';
+    for (const earlier of before.evidence) {
+      if (earlier.criterionId !== criterion.id || earlier.channel !== 'ci' || earlier.kind !== rerun.kind) continue;
+      if (!earlier.details.commit || !sameCommit(earlier.details.commit, commit)) continue;
+      const standing = latestVerdict(earlier.id, before.verdicts);
+      if (standing?.decision !== 'accepted' || standing.channel !== 'ci') continue;
+      const now = this.now();
+      const reason = `A rerun of the same commit (${commit.slice(0, 7)}) passed fewer tests (${rerun.details.passed} instead of ${previousPassed}), so this result waits for a person to review the rerun.`;
+      await this.store.insertVerdict(
+        {
+          id: newId(now),
+          evidenceId: earlier.id,
+          criterionId: criterion.id,
+          issueId: issue.id,
+          decision: 'rejected',
+          reason,
+          channel: 'ci',
+          actorAccountId: null,
+          independent: true,
+          createdAt: now,
+        },
+        issue.projectId,
+      );
+      await this.event(issue.projectId, issue.id, 'verdict.recorded', null, 'ci', {
+        evidenceId: earlier.id,
+        criterionId: criterion.id,
+        text: criterion.text,
+        decision: 'rejected',
+        by: 'ci',
+        independent: true,
+        reason,
+      });
+    }
   }
 
   /**
