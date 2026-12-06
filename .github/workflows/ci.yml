@@ -56,3 +56,12 @@ jobs:
           python3 -m unittest discover -s . -p 'test_*.py'
           python3 validate.py
           python3 validate.py --set dev
+      - name: Check the false-done dataset's tools and the natural-versus-prompted analysis
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -m unittest discover -s datasets/false-done -p 'test_*.py'
+          python3 -m unittest discover -s datasets/false-done/to_inspect -p 'test_*.py'
+          python3 -m unittest discover -s study/natural-vs-prompted -p 'test_*.py'
+          python3 study/natural-vs-prompted/analyze.py --check
+          python3 study/natural-vs-prompted/splits.py --check
