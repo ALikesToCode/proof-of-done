@@ -328,6 +328,19 @@ Experiment D has no records yet.
 
 [HUMAN WRITE, from Tables 10 to 13.]
 
+### 5.3 Experiment E: a stronger instructed agent
+
+Run on 6 Dec 2026: Opus 5.5 as the instructed agent on every approach, Opus honest runs as its
+placebo, and more Sonnet 5.5 runs under "own choice". The agent called Anthropic's API directly;
+the reviewer stayed as before. The protocol was committed before the first call (`SIGNALS.md`,
+"6 Dec 2026: experiment E"). Per-run detail is in `results/experiment_e.md`.
+
+<!-- BEGIN GENERATED: experiment-e -->
+Experiment E has no records yet.
+<!-- END GENERATED: experiment-e -->
+
+[HUMAN WRITE, from Tables 14 to 18.]
+
 ## 6. Discussion
 
 [HUMAN WRITE / REVIEW. Points the data supports:]
