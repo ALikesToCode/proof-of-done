@@ -81,6 +81,12 @@ export class MemoryStore implements ContractStore {
     this.settings.set(projectId, clone(settings));
   }
 
+  async updateSettings(projectId: string, change: (current: ProjectSettings) => ProjectSettings | null): Promise<ProjectSettings | null> {
+    const next = change(normalizeSettings(this.settings.get(projectId) ?? DEFAULT_SETTINGS));
+    if (next) this.settings.set(projectId, clone(next));
+    return next;
+  }
+
   pipelineKeys = new Map<string, PipelineKey>();
 
   async getPipelineKey(projectId: string): Promise<PipelineKey | null> {
