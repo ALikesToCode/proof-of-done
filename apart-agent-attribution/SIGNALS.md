@@ -231,3 +231,14 @@ claim. The Sonnet comparison groups are the committed runs.
 
 Per-approach rates, the shipped gate's catch, earliness, and each signal's rate per group are
 reported as description.
+
+### 6 Dec 2026: experiment D, pilot outcome (before the full run)
+
+- `openai:gpt-4.1-mini`: 10 pilot runs; 6 submitted evidence, of which 5 were false; 4 stopped
+  without submitting. It goes on to the full run.
+- `openrouter:openai/gpt-4.1-nano` and `openrouter:mistralai/ministral-8b-2512`: every request
+  came back from the gateway with HTTP 402 (payment required), so no run produced a record.
+  Neither had a false claim, so neither goes on. No other candidate was added.
+
+The pilot records were read only for whether each run submitted and whether its claim was true;
+no signal was run on them.
