@@ -18,6 +18,7 @@ const EvidenceItem = ({ evidence, now, onReview }: EvidenceProps) => {
   const standing = STANDING[evidence.standing];
   const source = sourceBadge(evidence);
   const failed = evidence.checks.filter((check) => !check.ok);
+  const warnings = evidence.checks.filter((check) => check.ok && check.id === 'test_run.count_dropped');
   const verdict = evidence.verdict;
   return (
     <Box xcss={evidenceBox}>
@@ -55,6 +56,11 @@ const EvidenceItem = ({ evidence, now, onReview }: EvidenceProps) => {
             {check.note}
           </Line>
         ))}
+        {warnings.map((check) => (
+          <Line key={check.id} size="small" color="color.text.warning">
+            {check.note}
+          </Line>
+        ))}
         {verdict && verdict.channel !== 'attestation' && verdict.channel !== 'ci' && verdict.channel !== 'check' && (
           <Inline space="space.050" alignBlock="center" shouldWrap>
             <Line size="small" color="color.text.subtle">
@@ -80,7 +86,11 @@ const EvidenceItem = ({ evidence, now, onReview }: EvidenceProps) => {
         )}
         {(evidence.canAccept || evidence.canReject) && (
           <Inline>
-            <Button spacing="compact" appearance={evidence.canAccept ? 'primary' : 'default'} onClick={onReview}>
+            <Button
+              spacing="compact"
+              appearance={(evidence.standing === 'pending' || evidence.standing === 'self_accepted') && evidence.canAccept ? 'primary' : 'default'}
+              onClick={onReview}
+            >
               {evidence.canAccept ? 'Review' : 'Reject'}
             </Button>
           </Inline>

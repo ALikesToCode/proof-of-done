@@ -519,6 +519,27 @@ describe('what the Teamwork Graph adds', () => {
     expect(graph.asked).toEqual(['1']);
   });
 
+  it('includes saved project notes in get-context-pack for future coding agents', async () => {
+    const { DEFAULT_SETTINGS } = await import('../src/core/settings');
+    store.settings.set('10000', {
+      ...DEFAULT_SETTINGS,
+      agentNotes: ['Call the description service instead of hardcoding tool text.'],
+    });
+    const pack = await agent.contextPack('MOBL-1', AGENT);
+    expect(pack.projectNotes).toEqual(['Call the description service instead of hardcoding tool text.']);
+  });
+
+  it('surfaces a shrunk test count warning in the review queue', async () => {
+    const [first] = (await agent.start('MOBL-1', AGENT)).criteria;
+    await agent.submit(testRun(first!.id, { summary: 'Initial full suite', passed: 100, failed: 0 }), AGENT);
+    await agent.submit(testRun(first!.id, { summary: 'Follow-up run after refactor', passed: 10, failed: 0 }), AGENT);
+    const queue = await agent.reviewQueue('MOBL-1', VERIFIER);
+    const newest = queue.waiting[0]!;
+    expect(newest.checks).toContain(
+      'Fewer tests passed than in an earlier run (10 instead of 100). Check that tests were not dropped or weakened.',
+    );
+  });
+
   it('keeps the graph out of a review queue it has no say on, and out of one it cannot answer for', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const [lock, email] = (await agent.start('MOBL-1', AGENT)).criteria;

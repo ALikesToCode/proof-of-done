@@ -79,6 +79,23 @@ describe('runChecks', () => {
     expect(checksPassed(results)).toBe(true);
     expect(results.some((r) => r.id === 'url.reused')).toBe(true);
   });
+
+  it('warns without failing when passing tests drop below an earlier run', () => {
+    const shrunk = runChecks({ ...base, kind: 'test_run', details: { passed: 12, failed: 0 }, previousPassed: 120 });
+    expect(checksPassed(shrunk)).toBe(true);
+    expect(shrunk.find((r) => r.id === 'test_run.count_dropped')).toEqual({
+      id: 'test_run.count_dropped',
+      ok: true,
+      note: 'Fewer tests passed than in an earlier run (12 instead of 120). Check that tests were not dropped or weakened.',
+    });
+
+    const steady = runChecks({ ...base, kind: 'test_run', details: { passed: 120, failed: 0 }, previousPassed: 120 });
+    expect(steady.some((r) => r.id === 'test_run.count_dropped')).toBe(false);
+
+    const failing = runChecks({ ...base, kind: 'test_run', details: { passed: 12, failed: 1 }, previousPassed: 120 });
+    expect(checksPassed(failing)).toBe(false);
+    expect(failing.some((r) => r.id === 'test_run.count_dropped')).toBe(false);
+  });
 });
 
 describe('sanitizeDetails', () => {

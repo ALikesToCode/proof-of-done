@@ -105,6 +105,8 @@ export interface ContractView {
   pass: { until: number; reason: string; by: string | null } | null;
   /** The last time the validator could not check this work item, when that was within the hour. */
   unchecked: { at: number; reason: string; refused: boolean } | null;
+  /** Whether the viewer administers this project. */
+  canAdmin: boolean;
   /** Whether the viewer may let this work item through the done gate. */
   canLetThrough: boolean;
   /** The commit the project's pipeline last reported on for this work item, or null when none has. */
@@ -138,6 +140,8 @@ export interface VerdictInput {
   evidenceId: string;
   decision: string;
   reason?: string | null;
+  /** When rejecting as a project admin, save the reason as a project note for future coding agents. */
+  rememberNote?: boolean;
 }
 
 export interface CriterionInput {

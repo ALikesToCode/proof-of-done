@@ -470,10 +470,11 @@ export class AgentService {
   /** Everything an agent should read before it starts on a work item. */
   async contextPack(issueKey: unknown, caller: Caller): Promise<ContextPack> {
     const view = await this.contracts.view(asText(issueKey), caller);
-    const [issue, context, linked] = await Promise.all([
+    const [issue, context, linked, settings] = await Promise.all([
       this.jira.getIssue(view.issue.id, 'user'),
       this.jira.getIssueContext(view.issue.id, 'user'),
       this.graph.linked(view.issue.id),
+      this.store.getSettings(view.issue.projectId),
     ]);
     const parent = issue?.parentKey ? await this.jira.getIssue(issue.parentKey, 'user') : null;
     const description = clip(adfText(issue?.description).trim(), DESCRIPTION_LIMIT);
@@ -512,6 +513,7 @@ export class AgentService {
       ...(linked && linked.partial.length > 0 ? { developmentCut: true as const } : {}),
       contract: toAgentContract(view),
       rules: proofRules(view.policy),
+      ...(settings.agentNotes.length > 0 ? { projectNotes: settings.agentNotes } : {}),
     };
   }
 

@@ -114,6 +114,7 @@ define('recordVerdict', (issueId, caller, payload) =>
     evidenceId: text(payload['evidenceId']),
     decision: text(payload['decision']),
     reason: text(payload['reason']) || null,
+    rememberNote: payload['rememberNote'] === true,
   }),
 );
 

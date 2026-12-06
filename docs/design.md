@@ -1,6 +1,6 @@
 # Proof of Done: design of the first version
 
-Written 23 Nov 2026. This is the smallest version a judge can install and use. Anything not listed here waits until this works on a fresh site. The pages were checked in a browser on 24 Nov 2026.
+Written 23 Nov 2026. This is the smallest version a judge can install and use. Anything not listed here waits until this works on a fresh site. The pages were checked in a browser on 24 Nov and 29 Nov 2026.
 
 ## The problem
 
@@ -41,7 +41,7 @@ So one channel is closed to the worker. A project admin makes a key, and the pro
 
 - A receipt names work items (a key, or any text that holds keys, such as a branch name), a commit, and either the counts of a test run or the state of a build. It may name the repository, the workflow and the run. Free text is dropped, so a pipeline cannot carry a message to a reviewer.
 - A receipt is stored as evidence with the channel `ci`, on each active criterion that asks for its kind. A criterion that takes any evidence counts when its wording asks for that kind (`src/core/kinds.ts`). The same receipt sent twice is stored once.
-- A passing receipt gets a verdict with the channel `ci`, unless the project turns `pipelineProves` off. A failing one fails its checks like any other evidence.
+- A passing receipt gets a verdict with the channel `ci`, unless the project turns `pipelineProves` off or the run passed fewer tests than an earlier passing pipeline run on the same criterion (`test_run.count_dropped`, which holds it in the review queue until a person confirms the drop is intended). A failing one fails its checks like any other evidence.
 - The commit a work item stands at is the commit of its newest receipt. Evidence that names another commit has the standing `stale`. A criterion whose only proof is stale is unproven, and the summary counts it in `stale`. Evidence that names no commit never goes stale.
 - A failing receipt turns away what anyone else said about the same commit for the same criterion and kind: each such piece of evidence gets a rejecting verdict with the channel `check`, also one a person had accepted. A claim that arrives after the failing receipt fails the check `pipeline.same_commit`. The newest receipt of a commit is the one that counts, so a rerun that passes clears the way.
 - A criterion that was proven for an earlier commit, with nothing turned away for the commit it stands at now, is unproven with `stale` set, also when an older run had failed.
@@ -90,7 +90,7 @@ There are three ways out of a refusal, in this order.
 2. Someone who administers the project presses "Let it through without proof" in the work item's panel and gives a reason. For 30 minutes the validator allows that work item and the app does not move it back. The reason, the person and the time go into the history as `gate.pass_granted` and into a comment, and each transition made with it is recorded as `gate.let_through`. The work item is not proven by this and goes on counting as closed without proof. This needs the app's storage, because the pass is stored there.
 3. A Jira admin takes the validator off the transition in the workflow editor. This works when nothing of the app does, and Jira's audit log records it.
 
-The rows of the table were run against a staging install on 26 Nov 2026 with the faults injected by a test build, except a settings read that fails on its own. A transition under a pass was run there too, with the pass written straight into the storage. The button in the panel is covered by the page tests and was not pressed in a browser.
+The rows of the table were run against a staging install on 26 Nov 2026 with the faults injected by a test build, except a settings read that fails on its own. A transition under a pass was run there too, with the pass written straight into the storage. The button in the panel was checked in a browser on the development site on 29 Nov 2026: it opened the dialog, recorded the pass and its comment, showed the warning while the work item was unproven, and hid it once every criterion was proven.
 
 ## JQL fields
 
@@ -204,17 +204,18 @@ On 24 Nov the Review dialog asked from a browser, and Atlassian's status page sh
 
 The app is deterministic. It stores contracts, evidence and verdicts, runs the checks and enforces the gate. All language-model reasoning happens in Rovo agents or in the outside coding agent, so the app makes no LLM calls and costs nothing to run per verdict.
 
-| Part | Forge module | State on 24 Nov |
+| Part | Forge module | State on 29 Nov |
 | --- | --- | --- |
-| Issue panel | `jira:issuePanel`, UI Kit | Built and deployed. Page tests cover what it says and does. Checked in a browser on the development site |
+| Issue panel | `jira:issuePanel`, UI Kit | Built and deployed. Page tests cover what it says and does. Checked in a browser on the development site, including source badges, blockers list, redesigned review dialog, 30-minute pass and repair brief |
 | Storage | `sql` (Forge SQL), seven tables | Built, verified on the development site |
-| Rules and services | plain TypeScript, no Forge imports in the core | Built, 319 unit tests |
-| Done gate | `trigger` on work item updates, `jira:workflowValidator` | Built, verified on the development site |
+| Rules and services | plain TypeScript, no Forge imports in the core | Built, 507 unit and page tests |
+| Done gate | `trigger` on work item updates, `jira:workflowValidator` | Built, verified on the development site and staging |
+| Pipeline results | `webtrigger` with static responses | Built, verified on staging and through the guided run in a browser; keeps Runs on Atlassian eligibility |
 | JQL fields | `jira:entityProperty` on the `proof-of-done` property | Built, verified on the development site |
-| Project page, meter, settings, sample data | `jira:projectPage`, `jira:projectSettingsPage` | Built and deployed. The services are verified on the development site, and page tests cover what the pages say and do. Checked in a browser on the development site |
+| Project page, meter, settings, sample data | `jira:projectPage`, `jira:projectSettingsPage` | Built and deployed. The services are verified on the development site, and page tests cover what the pages say and do. Checked in a browser on the development site, including the guided one-minute run, plain project numbers, pipeline setup and strict gate setting |
 | Cleanup | `trigger` on deleted work items | Built, verified on the development site |
-| Agent tools | `action` and `rovo:mcp`, plus an open `SKILL.md` | Built and deployed. The tools are verified on the development site through a test function. The MCP path waits for an admin to turn the tools on |
-| Proof Verifier | `rovo:agent` with three `rovo:skill` modules | Verdicts: built and deployed. Asked from the panel on the development site, it accepted a test run with no failures and rejected a pull request link that the Teamwork Graph had no record of. The panel showed both verdicts. The repair brief is built and covered by tests, and has not been tried in Rovo chat yet |
+| Agent tools | `action` and `rovo:mcp`, plus an open `SKILL.md` | Built and deployed. Verified live through the MCP endpoint and covered by unit and tool tests |
+| Proof Verifier | `rovo:agent` with three `rovo:skill` modules | Verdicts and repair brief: built, deployed and verified in Rovo chat on the development site. For verdicts it accepted a test run with no failures and rejected a pull request link that the Teamwork Graph had no record of, and the panel showed both. For a blocked work item it called `list-proof-blockers`, explained the contradiction between an agent's claim and a failing pipeline result on the same commit, proposed `write-repair-brief` in a confirmation card, and after confirmation the panel showed the brief, marked it outdated when a newer commit arrived, and removed it on request |
 | Teamwork Graph check | `requestTeamworkGraph` from `@forge/api`, four `read:graph` scopes | Built and deployed. Verified on the development site against pull requests, builds and a deployment that a test provider reported to Jira. The Review dialog showed its note in a browser. Not yet seen with a pull request from a real code host |
 
 The browser check ran at 1280 pixels wide. The issue panel and the project page were also read at 540 pixels and in dark colours. Jira takes its theme from the account's setting and not from the browser, and the check left that setting alone, so Atlassian's dark tokens were put on the page by hand. The pages take every colour from those tokens.
@@ -222,7 +223,7 @@ The browser check ran at 1280 pixels wide. The issue panel and the project page 
 ## Decisions and their reasons
 
 - **Jira only.** The first version installs into Jira alone. The Teamwork Graph could also bring linked Confluence pages into the context pack. That waits.
-- **No web trigger.** Adding one made the Forge CLI report the loss of Runs on Atlassian eligibility. Evidence from CI therefore goes through an agent's MCP call.
+- **Static web trigger for the pipeline.** A general web trigger made the Forge CLI report the loss of Runs on Atlassian eligibility. Declaring the pipeline endpoint with `response.type: static` fixes its responses in the manifest, keeps Runs on Atlassian eligibility, and lets a project's pipeline report test runs and builds with its own key.
 - **Calls run as the user.** Jira decides who may see and edit a work item. The cost is one "Allow access" click per person on first use.
 - **Guessed evidence kinds are suggestions.** Keyword matching mislabelled some seeded tickets, so a contract read from a description takes any evidence until a person tightens it.
 - **Sample data goes into the current project.** A dedicated sample project would need the Jira administration scope. Labelled sample work items need only the scopes the app already has, and one button removes them. The app creates them as itself, so a person who may not create work items in the project can still load them if they administer it.

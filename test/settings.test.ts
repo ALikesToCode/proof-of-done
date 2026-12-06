@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, normalizeSettings, rulesFor } from '../src/core/settings';
+import { DEFAULT_SETTINGS, MAX_AGENT_NOTES, appendAgentNote, normalizeSettings, rulesFor } from '../src/core/settings';
 
 describe('normalizeSettings', () => {
   it('falls back to defaults for missing or malformed input', () => {
@@ -42,5 +42,32 @@ describe('rulesFor', () => {
   it('applies type-specific rules by name, ignoring case, and general rules to all', () => {
     expect(rulesFor(settings, 'bug').map((r) => r.id)).toEqual(['a', 'b']);
     expect(rulesFor(settings, 'Story').map((r) => r.id)).toEqual(['b']);
+  });
+});
+
+describe('agentNotes', () => {
+  it('cleans, deduplicates and caps project notes for coding agents', () => {
+    const settings = normalizeSettings({
+      agentNotes: [
+        '  Call the description   service, not static files. ',
+        'call the description service, not static files.',
+        'no',
+        42,
+        'Run integration tests before submitting.',
+      ],
+    });
+    expect(settings.agentNotes).toEqual([
+      'Call the description service, not static files.',
+      'Run integration tests before submitting.',
+    ]);
+  });
+
+  it('appends a new note and ignores duplicates, short text and notes past the cap', () => {
+    const first = appendAgentNote(DEFAULT_SETTINGS, '  Do not skip integration tests. ');
+    expect(first?.note).toBe('Do not skip integration tests.');
+    expect(appendAgentNote(first!.settings, 'do not skip integration tests.')).toBeNull();
+    expect(appendAgentNote(DEFAULT_SETTINGS, 'no')).toBeNull();
+    const full = { ...DEFAULT_SETTINGS, agentNotes: Array.from({ length: MAX_AGENT_NOTES }, (_, i) => `Note number ${i}`) };
+    expect(appendAgentNote(full, 'One note too many')).toBeNull();
   });
 });

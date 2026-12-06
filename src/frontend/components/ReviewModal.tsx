@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Button,
+  Checkbox,
   HelperMessage,
   Label,
   Link,
@@ -30,13 +31,15 @@ import { Line } from './Line';
 interface Props {
   criterion: CriterionView;
   evidence: EvidenceView;
+  canAdmin?: boolean;
   onClose: () => void;
   onSaved: (view: ContractView) => void;
 }
 
 /** Where a person decides whether a piece of evidence proves its criterion. */
-export const ReviewModal = ({ criterion, evidence, onClose, onSaved }: Props) => {
+export const ReviewModal = ({ criterion, evidence, canAdmin = false, onClose, onSaved }: Props) => {
   const [reason, setReason] = useState('');
+  const [rememberNote, setRememberNote] = useState(false);
   const [saving, setSaving] = useState<'accepted' | 'rejected' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const covered = graphCovers(evidence);
@@ -75,7 +78,14 @@ export const ReviewModal = ({ criterion, evidence, onClose, onSaved }: Props) =>
     setSaving(decision);
     setProblem(null);
     try {
-      onSaved(await api.recordVerdict({ evidenceId: evidence.id, decision, reason: reason.trim() || null }));
+      onSaved(
+        await api.recordVerdict({
+          evidenceId: evidence.id,
+          decision,
+          reason: reason.trim() || null,
+          ...(decision === 'rejected' && rememberNote ? { rememberNote: true } : {}),
+        }),
+      );
     } catch (error) {
       setProblem(messageOf(error));
       setSaving(null);
@@ -165,7 +175,20 @@ export const ReviewModal = ({ criterion, evidence, onClose, onSaved }: Props) =>
             <Stack space="space.050">
               <Label labelFor="verdict-reason">Reason</Label>
               <TextArea id="verdict-reason" name="reason" maxLength={2000} onChange={(event) => setReason(String(event.target.value ?? ''))} />
-              <HelperMessage>Needed to reject. Worth a line when you accept, so the next reader knows what you checked.</HelperMessage>
+              <HelperMessage>
+                {evidence.canAccept && evidence.canReject
+                  ? 'Needed to reject. Worth a line when you accept, so the next reader knows what you checked.'
+                  : evidence.canAccept
+                    ? 'Worth a line when you accept, so the next reader knows what you checked.'
+                    : 'Needed to reject, so the next reader knows why.'}
+              </HelperMessage>
+              {canAdmin && evidence.canReject && (
+                <Checkbox
+                  isChecked={rememberNote}
+                  onChange={(event) => setRememberNote(Boolean(event.target.checked))}
+                  label="Save this rejection reason as a project note for future coding agents"
+                />
+              )}
             </Stack>
             {evidence.acceptBlocked && (
               <SectionMessage appearance="information">

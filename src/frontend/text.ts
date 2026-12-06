@@ -334,6 +334,8 @@ export function describeEvent(entry: Pick<HistoryEntry, 'type' | 'data'>): strin
       return `asked the Proof Verifier, which wrote a repair brief for the coding agent: ${quote(data['text'])}`;
     case 'brief.removed':
       return 'removed the repair brief';
+    case 'project.note_added':
+      return `saved a project note for future coding agents: ${quote(data['note'])}`;
     case 'gate.let_through':
       return `moved the work item on with that pass. Without it the validator would have refused.${sentence(data['instead'])}`;
     default:

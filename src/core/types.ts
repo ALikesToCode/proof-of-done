@@ -160,4 +160,6 @@ export interface ProjectSettings {
   /** When true, a test run or a build counts only when the project's pipeline reports it. */
   pipelineOnly: boolean;
   rules: ProjectRule[];
+  /** Short notes learned from past reviews. Coding agents receive them with every context pack in this project. */
+  agentNotes: string[];
 }

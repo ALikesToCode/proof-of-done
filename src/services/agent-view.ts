@@ -143,6 +143,8 @@ export interface ContextPack {
   contract: AgentContract;
   /** What an agent has to know about how proof works here. */
   rules: string[];
+  /** Notes the team saved from past reviews in this project. Read them before you change code. */
+  projectNotes?: string[];
 }
 
 export interface UnprovenWork {

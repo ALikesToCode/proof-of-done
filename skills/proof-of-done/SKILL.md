@@ -10,7 +10,7 @@ A Jira work item under Proof of Done has a done contract, which is a list of cri
 
 ## The loop
 
-1. **Read the contract before anything else.** Call `get-context-pack` with the work item key. It returns the description, the parent, linked work, recent comments, the `contract`, and the `rules` of proof in this project. `development`, when present, lists the pull requests, builds and deployments Jira already links to the work item.
+1. **Read the contract before anything else.** Call `get-context-pack` with the work item key. It returns the description, the parent, linked work, recent comments, the `contract`, the `rules` of proof in this project, and `projectNotes` (lessons the team saved from past reviews in this project — follow them before changing code). `development`, when present, lists the pull requests, builds and deployments Jira already links to the work item.
    - When `contract.hasContract` is false and `contract.suggested` lists criteria, call `start-done-contract`.
    - When there is no contract and nothing is suggested, the work cannot be proven yet. Ask the person to write the contract in the Proof of Done panel.
 2. **Plan against the criteria.** Each criterion has an `id`, its `text`, and `needs`, the kind of evidence it takes. Decide how you will prove each one before you start.

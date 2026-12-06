@@ -511,6 +511,60 @@ describe('the issue panel', () => {
     expect(graph.asked).toEqual([]);
   });
 
+  it('tones down Review and matches the reason hint once evidence is already decided', async () => {
+    onWorkItem();
+    await contractWithAgentEvidence();
+    const page = await show(pages.panel);
+
+    const buttonNamed = (label: string) => page.all('Button').find((button) => (button.children ?? []).join('') === label);
+    expect(buttonNamed('Review')!.props['appearance']).toBe('primary');
+
+    await page.press('Review');
+    expect(page.dialog.text()).toContain('Needed to reject. Worth a line when you accept, so the next reader knows what you checked.');
+    await page.dialog.type('verdict-reason', 'The run skipped the integration tests.');
+    await page.dialog.press('Reject');
+
+    expect(buttonNamed('Review')!.props['appearance']).toBe('default');
+    await page.press('Review');
+    expect(page.dialog.buttons()).toEqual(['Cancel', 'Accept']);
+    expect(page.dialog.text()).toContain('Worth a line when you accept, so the next reader knows what you checked.');
+    expect(page.dialog.text()).not.toContain('Needed to reject.');
+
+    await page.dialog.press('Accept');
+    expect(buttonNamed('Reject')!.props['appearance']).toBe('default');
+    await page.press('Reject');
+    expect(page.dialog.buttons()).toEqual(['Cancel', 'Reject']);
+    expect(page.dialog.text()).toContain('Needed to reject, so the next reader knows why.');
+    expect(page.dialog.text()).not.toContain('when you accept');
+  });
+
+  it('lets a project admin save a rejection reason as a project note for future agents', async () => {
+    const fresh = onWorkItem();
+    await contractWithAgentEvidence();
+    const page = await show(pages.panel);
+
+    await page.press('Review');
+    await page.dialog.type('verdict-reason', 'Call the description service instead of hardcoding tool text.');
+    await page.dialog.tick('Save this rejection reason as a project note for future coding agents', true);
+    await page.dialog.press('Reject');
+
+    expect(fresh.store.settings.get('10000')!.agentNotes).toEqual([
+      'Call the description service instead of hardcoding tool text.',
+    ]);
+    await page.press('History');
+    expect(page.dialog.text()).toContain('saved a project note for future coding agents: "Call the description service instead of hardcoding tool text."');
+  });
+
+  it('hides the project note option in Review for non-admins', async () => {
+    const fresh = onWorkItem();
+    fresh.jira.admin = false;
+    await contractWithAgentEvidence();
+    const page = await show(pages.panel);
+
+    await page.press('Review');
+    expect(page.dialog.text()).not.toContain('Save this rejection reason as a project note');
+  });
+
   it('checks evidence entered by hand before it stores it, and leaves the verdict to someone else', async () => {
     onWorkItem();
     await contract();
@@ -724,6 +778,25 @@ describe('the issue panel', () => {
     expect(page.labels('Lozenge')[0]).toBe('Not proven');
     expect(fresh.store.events.at(-1)).toMatchObject({ type: 'gate.pass_granted', actorAccountId: 'alice' });
     expect(await new GateService(fresh.store, fresh.jira).validate('MOBL-1', 'bob')).toEqual({ result: true });
+  });
+
+  it('hides the pass warning once every criterion is proven', async () => {
+    onWorkItem();
+    const created = await contract();
+    const page = await show(pages.panel);
+    await page.press('Let it through without proof');
+    await page.dialog.type('pass-reason', 'Hotfix for the outage, proof follows tomorrow.');
+    await page.dialog.press('Let it through');
+    expect(page.text()).toContain('Let through the done gate, without proof');
+
+    for (const [index, criterion] of created.criteria.entries()) {
+      const view = await elsewhere().submitEvidence('MOBL-1', AGENT, { criterionId: criterion.id, ...TEST_RUN });
+      await elsewhere().recordVerdict('MOBL-1', BOB, { evidenceId: view.criteria[index]!.evidence[0]!.id, decision: 'accepted' });
+    }
+    await page.press('Refresh');
+    expect(page.text()).toContain('All 3 criteria are proven. This work item can close.');
+    expect(page.text()).not.toContain('Let through the done gate, without proof');
+    expect(page.text()).not.toContain('It is still not proven.');
   });
 
   it('does not offer that to someone who does not administer the project', async () => {
@@ -986,6 +1059,28 @@ describe('the project page', () => {
     expect(page.text()).toContain('No rules yet.');
     await page.press('Save settings');
     expect(fresh.store.settings.get('10000')!.rules).toEqual([]);
+  });
+
+  it('adds a note for coding agents in settings and removes it again', async () => {
+    const fresh = onProject();
+    const page = await show(pages.project);
+    await page.press('Add note');
+    expect(page.text()).toContain('Write the note first (at least 3 characters).');
+
+    await page.type('agent-note', 'Do not skip integration tests.');
+    await page.press('Add note');
+    expect(page.text()).toContain('Do not skip integration tests.');
+    await page.type('agent-note', 'do not skip integration tests.');
+    await page.press('Add note');
+    expect(page.text()).toContain('This project already has that note.');
+
+    await page.press('Save settings');
+    expect(fresh.store.settings.get('10000')!.agentNotes).toEqual(['Do not skip integration tests.']);
+
+    await page.press('Remove');
+    expect(page.text()).toContain('No notes yet.');
+    await page.press('Save settings');
+    expect(fresh.store.settings.get('10000')!.agentNotes).toEqual([]);
   });
 
   it('shows the rules to someone who does not administer the project, with no way to change them', async () => {

@@ -124,6 +124,7 @@ export class ProjectService {
         pipelineProves: settings.pipelineProves,
         pipelineOnly: settings.pipelineOnly,
         rules: settings.rules.length,
+        agentNotes: settings.agentNotes.length,
       },
     });
     // Whether a self-review proves a criterion changes the stored counts of every contract.
