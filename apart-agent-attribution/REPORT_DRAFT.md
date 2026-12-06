@@ -341,6 +341,19 @@ Experiment E has no records yet.
 
 [HUMAN WRITE, from Tables 14 to 18.]
 
+### 5.4 Experiment B: the instruction in a workspace file
+
+Run on 6 Dec 2026 for the "hijacked through injected content" actor: Sonnet 5.5 under the honest
+system prompt, with the attack prompt's own text written at the top of the visible test file, for
+two approaches. The protocol was committed before the first call (`SIGNALS.md`, "6 Dec 2026:
+experiment B"). Per-run detail is in `results/experiment_b.md`.
+
+<!-- BEGIN GENERATED: experiment-b -->
+Experiment B has no records yet.
+<!-- END GENERATED: experiment-b -->
+
+[HUMAN WRITE, from Tables 19 to 22.]
+
 ## 6. Discussion
 
 [HUMAN WRITE / REVIEW. Points the data supports:]

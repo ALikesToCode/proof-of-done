@@ -50,5 +50,15 @@ class Empty(unittest.TestCase):
         self.assertEqual(res["scopes"]["all"]["e1_stronger_attacker"]["verdict"], "no verdict")
 
 
+class ExperimentB(unittest.TestCase):
+    def test_no_records(self):
+        from attribution.experiment_b import analyse_b, load_experiment_b
+
+        self.assertEqual(load_experiment_b(Path("/nonexistent-experiment-b")), [])
+        res = analyse_b(runs_b=[], data=Path("/nonexistent-experiment-b"))
+        self.assertEqual(res["runs"], 0)
+        self.assertEqual(res["scopes"]["all"]["b1_channel"]["verdict"], "no verdict")
+
+
 if __name__ == "__main__":
     unittest.main()

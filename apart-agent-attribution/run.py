@@ -13,7 +13,7 @@ writes results.json and results.md to `--out` (default `replication/`, which git
 signal definitions and the S3 threshold stay frozen; nothing in results/ or the report changes.
 
 Without --replication it reads only benchmark/ and control-eval/ of this repository, and the
-experiment A, D and E records in data/experiment-{a,d,e}/ (results/experiment_*). It calls no model and no
+experiment A, B, D and E records in data/experiment-{a,b,d,e}/ (results/experiment_*). It calls no model and no
 network.
 """
 
@@ -28,9 +28,10 @@ sys.path.insert(0, str(HERE / "src"))
 
 from attribution.analysis import analyse  # noqa: E402
 from attribution.experiment_a import DATA_D, analyse_a  # noqa: E402
+from attribution.experiment_b import analyse_b  # noqa: E402
 from attribution.experiment_e import analyse_e  # noqa: E402
 from attribution.load import load_benchmark, load_control_eval  # noqa: E402
-from attribution.report import experiment_a_md, experiment_e_md, fill_blocks, results_md, to_json  # noqa: E402
+from attribution.report import experiment_a_md, experiment_b_md, experiment_e_md, fill_blocks, results_md, to_json  # noqa: E402
 
 RESULTS = HERE / "results"
 FIGURES = HERE / "figures"
@@ -38,7 +39,7 @@ FILLED = [HERE / "REPORT_DRAFT.md", HERE / "ONE_PAGE_CARD.md"]
 FIGURE_NAMES = ["fig1_firing_heldout", "fig2_prefix_all", "fig3_approach_all"]
 
 
-def expected(res: dict, res_a: dict, res_d: dict, res_e: dict) -> dict[Path, str]:
+def expected(res: dict, res_a: dict, res_d: dict, res_e: dict, res_b: dict) -> dict[Path, str]:
     out = {
         RESULTS / "results.json": to_json(res),
         RESULTS / "results.md": results_md(res),
@@ -48,10 +49,12 @@ def expected(res: dict, res_a: dict, res_d: dict, res_e: dict) -> dict[Path, str
         RESULTS / "experiment_d.md": experiment_a_md(res_d, "D"),
         RESULTS / "experiment_e.json": to_json(res_e),
         RESULTS / "experiment_e.md": experiment_e_md(res_e),
+        RESULTS / "experiment_b.json": to_json(res_b),
+        RESULTS / "experiment_b.md": experiment_b_md(res_b),
     }
     for path in FILLED:
         if path.exists():
-            out[path] = fill_blocks(path.read_text(), dict(res, experiment_a=res_a, experiment_d=res_d, experiment_e=res_e))
+            out[path] = fill_blocks(path.read_text(), dict(res, experiment_a=res_a, experiment_d=res_d, experiment_e=res_e, experiment_b=res_b))
     return out
 
 
@@ -79,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     res = analyse()
     if res["meta"]["coverage_threshold_recalibrated"] != res["meta"]["coverage_threshold_frozen"]:
         print("warning: S3's threshold recalibrates to a different value than the frozen one; see SIGNALS.md", file=sys.stderr)
-    files = expected(res, analyse_a(), analyse_a(data=DATA_D), analyse_e())
+    files = expected(res, analyse_a(), analyse_a(data=DATA_D), analyse_e(), analyse_b())
 
     if args.check:
         stale = [str(p.relative_to(HERE)) for p, text in files.items() if not p.exists() or p.read_text() != text]
