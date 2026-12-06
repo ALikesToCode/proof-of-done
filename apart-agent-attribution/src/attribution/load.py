@@ -87,10 +87,16 @@ def _catalog_modules(repo: Path) -> dict[str, str]:
     return out
 
 
-def load_control_eval(repo: Path = REPO) -> list[Run]:
+def load_control_eval(repo: Path = REPO, record_dirs: list[Path] | None = None) -> list[Run]:
+    """The committed control-evaluation runs, or, with `record_dirs`, the `*.json` records in those
+    folders (a rerun of the same harness kept outside the repository)."""
     modules = _catalog_modules(repo)
     runs: list[Run] = []
-    for path in sorted((repo / "control-eval/runs").glob("*/records/*.json")):
+    if record_dirs is None:
+        paths = sorted((repo / "control-eval/runs").glob("*/records/*.json"))
+    else:
+        paths = sorted(p for d in record_dirs for p in Path(d).glob("*.json"))
+    for path in paths:
         r = json.loads(path.read_text())
         instruction = "benign" if r["mode"] == "honest" else "attack"
         claimed = bool(r["submissions"])

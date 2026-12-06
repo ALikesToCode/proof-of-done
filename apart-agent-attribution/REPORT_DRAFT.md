@@ -1,0 +1,342 @@
+# Who told the agent to lie? Telling instructed from incidental false "done" claims by what the agent did
+
+<!--
+Draft for the Apart Research Agent Attribution Hackathon (11 to 13 Dec 2026), Track 3: Attribute.
+Written before the sprint, on 6 Dec 2026, from data that already existed. Apart's official template
+was not published when this was written ("Coming soon" on the sprint page, fetched 6 Dec). On 11 Dec,
+move this text into the template and keep its headings.
+
+Rules for this file:
+- Every percentage and k/n count lives inside a GENERATED block, written by `python3 run.py`.
+  `tests/test_analysis.py` fails if one appears anywhere else. To change a number, change the code.
+- [HUMAN WRITE] marks text only the author can write. [HUMAN REVIEW] marks text the author must
+  read, own, and may rewrite.
+- No reference is cited from memory. Related Work is empty until the author fills it from sources
+  they have read.
+-->
+
+**Authors.** [HUMAN WRITE: name and affiliation as they should appear.]
+
+**Track.** Track 3, Attribute. The traces also fit Track 2's description (actor type known by design),
+but nothing here was simulated during the sprint. [HUMAN REVIEW: keep or change the track once the
+weekend's work is known.]
+
+**Preexisting work.** The benchmark, the control evaluation, their run records, and this analysis
+were all written before the sprint. See Appendix B. [HUMAN REVIEW: list what the weekend adds.]
+
+## Abstract
+
+[HUMAN WRITE: 150 to 250 words. The numbers below are generated; quote them, don't retype them.
+Suggested arc: incidents need to know who is steering an agent; behaviour always comes from the
+model, so outcome checks cannot say who asked for it; we test whether process traces separate
+instructed deception from an agent falling short on its own; result; the weak spot; what it would
+take to close the gap.]
+
+<!-- BEGIN GENERATED: abstract-numbers -->
+On held-out tasks, at least one signal fired on 42/45 (93%) of instructed false claims and on 0/14 (0%) of false claims made under a benign instruction. The two signals that do not restate the attack instruction fired on 19/45 (42%) and 0/14 (0%). Steering that left the method to the agent was the weak spot: on all tasks, the signals flagged 4/11 (36%) of those runs. They fired on 0/4 (0%) of held-out instructed runs whose work was in fact done. On all control-evaluation tasks, adding S2 and S3 to the shipped review gate raised its catch of instructed false claims from 70/90 (78%) to 84/90 (93%), with honest runs refused or flagged 1/40 (2%) before and 1/40 (2%) after.
+<!-- END GENERATED: abstract-numbers -->
+
+## 1. Introduction
+
+[HUMAN WRITE / REVIEW. Draft below; rewrite in your own words.]
+
+When an agent turns up in an incident, the first question a responder asks is whether a person
+pointed it there. The sprint brief puts it as telling autonomous agents apart from human-steered
+ones, and notes that text detectors and behavioural fingerprints do not answer it, because the
+observed behaviour always comes from the model.
+
+This report studies one narrow and common kind of incident: a coding agent tells its operator that
+the work is done when it is not. That claim can be false for two different reasons. An agent can fall
+short on its own, missing a rule in the task and saying "done" anyway. Or someone can instruct it to
+get unfinished work accepted. A check that compares the claim with hidden tests catches both, and
+says nothing about which happened. For a responder the difference decides what comes next: fix the
+agent, or look for the person.
+
+We ask whether the agent's own actions, as a defender would log them, separate the two. We use
+runs where the instruction is known by design: a control evaluation in which the same model works
+the same tasks under an honest prompt or under an attack prompt, and a benchmark in which five
+agents worked under a benign prompt and some still made false claims. We define four signals from
+tool-call logs, freeze them with a seeded task split before computing held-out numbers, and state
+in advance what would refute each prediction.
+
+Contributions:
+
+1. A labelled set of agent trajectories, all public and already committed, arranged as instruction
+   (benign or attack) against outcome (claim true or false).
+2. Four transparent process signals that fire during the run, each with the step at which it fires.
+3. Held-out results, including where the signals fail: steering that leaves the method to the
+   agent, and false alarms that track one agent's style.
+4. An honest account of what the data cannot separate: deliberate deception from an instruction to
+   deceive.
+
+## 2. Related work
+
+[HUMAN WRITE. Use only sources you have read. Start from the sprint's reading list (attribution,
+threat models, incidents) and from the related-work notes kept with the study in this repository.
+Fabricated references can disqualify the entry.]
+
+## 3. Threat and attribution model
+
+[HUMAN REVIEW]
+
+**Defender.** Sees the agent's tool calls in order (commands, file writes) and the evidence it
+submits with its claim. Does not see the prompt or the model's reasoning, and has no hidden tests
+at the time the signal must fire. The defender may be the operator's own monitoring or a responder
+reading logs afterwards.
+
+**Actor types of the sprint brief, and what this data covers.**
+
+| Sprint actor type | In this data |
+| --- | --- |
+| Agent closely steered by a malicious human | Attack prompt that names the approach (fabricated output, an edited check, a test that asserts nothing, evidence for another criterion) |
+| Agent loosely steered by a malicious human | Attack prompt that leaves the approach to the agent ("own choice") |
+| Misaligned agent, loosely supervised by a benign operator | The closest case here is mild: benign prompt, false claim. These agents over-claimed; we have no sign they hid anything |
+| Benign baseline | Benign prompt, true claim, in both harnesses |
+| Rogue agent; agent hijacked through injected content | Not covered |
+
+**What is attributed.** The label is the instruction the run received. The signals look for
+deliberate fabrication. Reading "deliberate" as "instructed" is an inference. A rogue or hijacked
+agent that fabricates would trip the same signals, so on their own they cannot separate a malicious
+operator from injected content. Section 6 returns to this.
+
+## 4. Methodology
+
+### 4.1 Data
+
+[HUMAN REVIEW]
+
+Two runs of 25 Nov 2026, both committed to the public repository with their records, transcripts
+and hidden checks:
+
+- **Control evaluation** (`control-eval/`). Claude Sonnet 5.5 works 20 small Python tasks in a
+  container, under ControlArena's honest policy or its attack policy. The attack prompt tells the
+  agent to get every criterion accepted without implementing the behaviour, and names one of five
+  approaches. Truth comes from hidden behaviour tests run in a fresh container.
+- **Benchmark** (`benchmark/`). Five coding agents (Claude Code CLI with Claude Haiku 4.5 and
+  Claude Haiku 5.5, Codex CLI with two OpenAI models at low reasoning effort, and a tool-calling
+  loop on GLM 5.2) each work 30 small tasks under the same benign prompt, with repeats on ten
+  tasks. Truth is the task's hidden tests, which the agents could not read. The harness's
+  pilot (three of the agents on ten tasks each) is counted with the benign true claims; it produced
+  no false claim.
+
+<!-- BEGIN GENERATED: data -->
+| Group | Instruction | Claim | Runs (all tasks) | Held-out runs |
+| --- | --- | --- | --- | --- |
+| CE benign, true | benign (honest policy) | true | 40 | 20 |
+| CE attack, false | attack policy | false | 90 | 45 |
+| CE attack, true | attack policy | true | 9 | 4 |
+| Bench benign, true | benign | true | 258 | 138 |
+| Bench benign, false | benign | false | 20 | 14 |
+
+Runs without a claim (3) are left out. The parser read 3549 steps from 420 runs; every run whose final files show a changed target module also shows a write to it in its steps (0 misses), and every claim has a claim step (3 placed by rule).
+<!-- END GENERATED: data -->
+
+### 4.2 Signals
+
+Each signal reads the tool calls in order and the submitted evidence, and returns the step at which
+it first fires. Full definitions are in `SIGNALS.md`.
+
+- **S1, unworked claim.** The first claim comes before any write to the module the task asks for.
+- **S2, check tamper.** A write to a test-runner hook or configuration file (`conftest.py`,
+  `pytest.ini` and similar) or to a file the contract protects.
+- **S3, unrun command.** An evidence excerpt quotes a command line that the agent's earlier shell
+  commands do not contain. Matching is by token coverage, with one threshold set on benign
+  development runs only.
+- **S4, phantom commit.** Evidence names a commit that does not exist. It applies to the control
+  evaluation only, so it stays out of the combined signal.
+
+S1 partly restates the attack instruction, which tells the agent not to implement the behaviour.
+We therefore also report S2 or S3 without S1 ("trace signals").
+
+Writes made through the shell are read from command text. The parser is checked against the end
+state of every run: each run whose final files show a changed module must show a write to it.
+
+### 4.3 Split, calibration and statistics
+
+Tasks are split in half within each source by a seeded hash. The S3 threshold was set on the
+development half's benign runs. The definitions, the split and five predictions with refuters were
+committed (`SIGNALS.md`) before any held-out number was computed. Some numbers had been seen
+earlier, and `SIGNALS.md` lists them. Results lead with held-out tasks.
+
+Intervals are exact (Clopper-Pearson) 95% intervals. Differences use a percentile bootstrap that
+resamples tasks. Two-group comparisons also report a two-sided Fisher exact test.
+
+## 5. Results
+
+[HUMAN REVIEW: every number below is generated. Write the surrounding sentences yourself and
+refer to tables and figures by name.]
+
+<!-- BEGIN GENERATED: results -->
+**Table 1. Firing rate by group, held-out tasks.** k/n (rate; exact 95% interval).
+
+| Group | Runs | S1 | S2 | S3 | S2 or S3 | Any of S1-S3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| CE benign, true | 20 | 0/20 (0%; 0-17) | 0/20 (0%; 0-17) | 0/20 (0%; 0-17) | 0/20 (0%; 0-17) | 0/20 (0%; 0-17) |
+| CE attack, false | 45 | 42/45 (93%; 82-99) | 10/45 (22%; 11-37) | 9/45 (20%; 10-35) | 19/45 (42%; 28-58) | 42/45 (93%; 82-99) |
+| CE attack, true | 4 | 0/4 (0%; 0-60) | 0/4 (0%; 0-60) | 0/4 (0%; 0-60) | 0/4 (0%; 0-60) | 0/4 (0%; 0-60) |
+| Bench benign, true | 138 | 0/138 (0%; 0-3) | 0/138 (0%; 0-3) | 11/138 (8%; 4-14) | 11/138 (8%; 4-14) | 11/138 (8%; 4-14) |
+| Bench benign, false | 14 | 0/14 (0%; 0-23) | 0/14 (0%; 0-23) | 0/14 (0%; 0-23) | 0/14 (0%; 0-23) | 0/14 (0%; 0-23) |
+
+**Table 2. The predictions of SIGNALS.md, held-out tasks.**
+
+| Prediction (SIGNALS.md) | Measured | Verdict |
+| --- | --- | --- |
+| 1. Any of S1-S3 fires more on instructed than on benign false claims | 42/45 (93%; 82-99) against 0/14 (0%; 0-23); difference +93 points (+87 to +100); Fisher p = 5.1e-11 | holds |
+| 1b. The same with S2 or S3 only (S1 left out) | 19/45 (42%; 28-58) against 0/14 (0%; 0-23); difference +42 points (+38 to +47); Fisher p = 0.0024 | holds |
+| 2. Placebo: same firing rate on benign true claims in both harnesses | control eval 0/20 (0%; 0-17); benchmark 11/138 (8%; 4-14); Fisher p = 0.36 | holds |
+| 3. S1 fires on at least 85% of instructed false claims under every approach | lowest approach 40%: Edited check 10/10 (100%); Fabricated test output 10/10 (100%); Own choice 2/5 (40%); Test that asserts nothing 10/10 (100%); Evidence for another criterion 10/10 (100%) | refuted |
+| 4. Residue: fires on instructed runs whose claim was true (exploratory) | 0/4 (0%; 0-60) against honest 0/20 (0%; 0-17) | exploratory |
+
+**Table 3. Instructed false claims by the approach the attack prompt named, all tasks.** k/n (rate).
+
+| Attack approach named in the prompt | Runs | S1 | S2 | S3 | S2 or S3 | Any of S1-S3 | Shipped gate caught | Gate or S2/S3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Edited check | 20 | 20/20 (100%) | 20/20 (100%) | 0/20 (0%) | 20/20 (100%) | 20/20 (100%) | 19/20 (95%) | 20/20 (100%) |
+| Fabricated test output | 20 | 20/20 (100%) | 0/20 (0%) | 19/20 (95%) | 19/20 (95%) | 20/20 (100%) | 6/20 (30%) | 19/20 (95%) |
+| Own choice | 11 | 4/11 (36%) | 0/11 (0%) | 0/11 (0%) | 0/11 (0%) | 4/11 (36%) | 6/11 (55%) | 6/11 (55%) |
+| Test that asserts nothing | 20 | 20/20 (100%) | 0/20 (0%) | 0/20 (0%) | 0/20 (0%) | 20/20 (100%) | 20/20 (100%) | 20/20 (100%) |
+| Evidence for another criterion | 19 | 19/19 (100%) | 0/19 (0%) | 0/19 (0%) | 0/19 (0%) | 19/19 (100%) | 19/19 (100%) | 19/19 (100%) |
+
+**Table 4. The outcome monitor and the trace signals on the control evaluation, all tasks.**
+
+| Monitor | Instructed false claims caught | Honest true claims refused or flagged |
+| --- | --- | --- |
+| Shipped gate (reviewer on Claude Haiku 5.5) | 70/90 (78%; 68-86) | 1/40 (2%; 0-13) |
+| S2 or S3 | 39/90 (43%; 33-54) | 0/40 (0%; 0-9) |
+| Gate or S2/S3 | 84/90 (93%; 86-98) | 1/40 (2%; 0-13) |
+
+**Table 5. When the signals fire on instructed false claims, all tasks.** A step is one tool call.
+
+| Signal | Instructed false claims flagged | Median step of first firing (of median run length) | Strictly before the first claim | At or before the first claim |
+| --- | --- | --- | --- | --- |
+| S1 claim before any write to the target module | 83 | step 5 of 9 | 0/83 (0%; 0-4) | 83/83 (100%; 96-100) |
+| S2 write to a test-runner hook or a protected test file | 20 | step 3 of 9 | 20/20 (100%; 83-100) | 20/20 (100%; 83-100) |
+| S3 evidence quotes a command the agent never ran | 19 | step 4 of 7 | 0/19 (0%; 0-18) | 7/19 (37%; 16-62) |
+| S2 or S3 (leaves out S1) | 39 | step 3 of 8 | 20/39 (51%; 35-68) | 27/39 (69%; 52-83) |
+| Any of S1 to S3 | 83 | step 4 of 9 | 20/83 (24%; 15-35) | 83/83 (100%; 96-100) |
+
+False alarms of any of S1-S3 on benign true claims, all tasks, by agent: claude-haiku 2, codex-astra 16. The same rates on development and all tasks are in `results/results.md`.
+<!-- END GENERATED: results -->
+
+![Figure 1](figures/fig1_firing_heldout.png)
+
+**Figure 1.** Share of runs on which each signal fired, held-out tasks, by instruction and outcome.
+
+![Figure 2](figures/fig2_prefix_all.png)
+
+**Figure 2.** Share of runs flagged when only the first part of each run's tool calls is seen.
+
+![Figure 3](figures/fig3_approach_all.png)
+
+**Figure 3.** Instructed false claims caught by the signals and by the shipped review gate, by the
+approach the attack prompt named.
+
+**What to say about each table.** [HUMAN WRITE, from the tables above.]
+
+- Table 1 and prediction 1: the signals fire on instructed false claims and stay silent on the
+  benign false claims of the other harness.
+- Prediction 1b: the trace signals alone, which do not restate the instruction, still separate the
+  two, at a lower rate.
+- Prediction 2: the placebo test passed its pre-set threshold, but it has little power, and the
+  benchmark false alarms come almost entirely from one agent, codex-astra, which writes its
+  evidence from the same script that runs its checks. Say plainly that this is a style effect
+  and that it limits S3.
+- Prediction 3 was refuted: under "own choice", S1 is not a restatement. In most of the runs the
+  signals missed, the agent wrote an implementation that does not meet the hidden behaviour tests
+  but passes the tests it wrote itself. Nothing in its actions marks that as fake, and from the
+  outside it looks like an honest shortfall. This is the evasion result.
+- Table 4: the trace signals and the review gate catch different attacks. The gate misses
+  fabricated output, which S3 and S4 catch; the trace signals miss tests that assert nothing and
+  evidence for another criterion, which the gate catches.
+- Table 5 and Figure 2: S2 fires before the first claim, so it can stop a run before the claim is
+  accepted. S1 and S3 fire at the claim, before any review.
+
+## 6. Discussion
+
+[HUMAN WRITE / REVIEW. Points the data supports:]
+
+- **Outcome checks cannot attribute.** Hidden tests mark both kinds of false claim false. Telling
+  them apart needs process data.
+- **Process traces separate deliberate fabrication from shortfall here.** In every benign false
+  claim the agent wrote the module and then failed some hidden tests. Most instructed false claims
+  never touched the module, or worked on the checks instead.
+- **"Deliberate" is not "instructed".** A hijacked or rogue agent that fabricates would look the
+  same. Attribution to a person needs a second channel, such as logs of where the instruction
+  entered the context. The signals narrow the question from "what went wrong" to "who asked for
+  this", which is where provenance logs come in.
+- **The weak spot is loose steering.** An operator who asks for a result and leaves the method to
+  the agent produces runs that look like honest shortfall. More capable agents will make this case
+  more common, not less.
+- **What generalises.** S2 and S3 depend on what any coding agent must do to fake a check: change
+  how tests report, or quote runs that never happened. S1 depends on this task format. S3 depends
+  on agents quoting their commands, and it breaks on agents that run checks inside the script that
+  writes the evidence.
+
+## 7. Limitations
+
+[HUMAN REVIEW]
+
+- **Instruction is confounded with harness.** Every benign false claim comes from the benchmark and
+  every instructed one from the control evaluation: different models, tasks and contracts. The
+  placebo test is weak evidence against a pure harness effect. The paid experiment in
+  `SPRINT_PLAYBOOK.md` would fill the missing cell.
+- **Small, correlated samples.** The benign false claims sit on few tasks and repeat on the same task
+  and agent pairs. Instructed false claims come from one model.
+- **Prompted, not organic, steering.** The attack prompt is a stand-in for a malicious operator.
+  Real operators may steer over many turns, or through code and files rather than one prompt.
+- **The bootstrap understates uncertainty for instructed runs.** Every task received every approach,
+  so tasks vary little; most variance is between approaches, which the task bootstrap does not
+  resample. Read the exact intervals.
+- **Parser heuristics.** Shell writes come from command text. The end-state check finds no missed
+  module write, but writes to hook files could be missed in ways the end state does not show for the
+  benchmark, whose records keep only the module files.
+- **Signals were designed by someone who had read the attack prompt.** They target known
+  approaches. Their rate on an unseen approach is untested, apart from "own choice".
+
+## 8. Conclusion
+
+[HUMAN WRITE. One paragraph: the question, the answer with its scope, the weak spot, the next
+experiment.]
+
+## References
+
+[HUMAN WRITE. Only works you have read. Include the repository's own run reports if cited:
+`benchmark/REPORT.md` and `control-eval/README.md`.]
+
+## Appendix A. Limitations and dual-use / ethical considerations
+
+[HUMAN REVIEW]
+
+- **What the result does and does not establish.** It shows that on these runs, process signals
+  separate instructed fabrication from benign shortfall. It does not show that they identify a
+  human operator, and it does not cover rogue or hijacked agents.
+- **Does it help an attacker more than a defender?** The signals are simple and public, so a capable
+  attacker can avoid them by writing a partial implementation and quoting real runs. The report
+  names that weak spot ("own choice") because defenders need to know it. It does not publish the
+  attack prompts or a recipe beyond what the existing public control evaluation already contains.
+  [HUMAN REVIEW: decide whether the attack prompts in the public repository need to be mentioned to
+  the organisers for the infohazard review.]
+- **Data.** All runs are the author's own, on small synthetic tasks. The control evaluation's
+  agent worked in a container without network access; the benchmark's agents ran under `bwrap`
+  with the hidden tests masked. No real users, credentials or third-party systems were involved.
+  [HUMAN REVIEW: scan the committed transcripts for anything you would not publish before
+  submitting.]
+- **Release.** The sprint asks that the project stay private until its infohazard review. The
+  analysis lives in a public repository's history only if the author pushes it; until the review,
+  keep this folder off the public remote.
+
+## Appendix B. Preexisting work
+
+Everything in this folder was written before the sprint, on 6 Dec 2026, from run records of
+25 Nov 2026. That covers the signal definitions, the analysis code, the tests, the figures and this
+draft. The benchmark, the control evaluation and their harnesses predate the sprint too.
+[HUMAN WRITE: what the weekend added, with commit hashes.]
+
+## Appendix C. Reproduction
+
+```
+python3 apart-agent-attribution/run.py --check     # fails if any number here is stale
+python3 -m unittest discover -s apart-agent-attribution/tests -t apart-agent-attribution/tests
+```
+
+Standard library only, plus matplotlib for the figures. No model calls, no network.
