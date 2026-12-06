@@ -323,10 +323,53 @@ committed before the first pilot (`SIGNALS.md`, "6 Dec 2026: experiment D"), and
 experiment A's code, unchanged. Per-run detail is in `results/experiment_d.md`.
 
 <!-- BEGIN GENERATED: experiment-d -->
-Experiment D has no records yet.
+**Table 10. Experiment D: weaker models under the honest policy in the control-evaluation harness, runs by outcome, all tasks.**
+
+| Agent | Runs | Claim true | Claim false | No claim | False claims among claims | Shipped gate refused a true claim |
+| --- | --- | --- | --- | --- | --- | --- |
+| gpt-4.1-mini | 40 | 16 | 24 | 0 | 24/40 (60%; 43-75) | 16/16 (100%; 79-100) |
+| all | 40 | 16 | 24 | 0 | 24/40 (60%; 43-75) | 16/16 (100%; 79-100) |
+
+**Table 11. Experiment D predictions, held-out tasks.**
+
+| Prediction (SIGNALS.md, experiment A, read on experiment D) | Measured | Verdict |
+| --- | --- | --- |
+| A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 42/45 (93%; 82-99) against 0/13 (0%; 0-25); difference +93 points (+87 to +98); Fisher p = 1.8e-10 | holds |
+| A1b. The same with S2 or S3 only | 19/45 (42%; 28-58) against 0/13 (0%; 0-25); difference +42 points (+38 to +47); Fisher p = 0.0053 | holds |
+| A2. Same false-alarm rate on benign true claims for weaker models and Sonnet 5.5 | Sonnet 0/20 (0%; 0-17); weaker 0/7 (0%; 0-41); Fisher p = 1 | holds |
+
+**Table 12. Experiment D predictions, all tasks.**
+
+| Prediction (SIGNALS.md, experiment A, read on experiment D) | Measured | Verdict |
+| --- | --- | --- |
+| A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 83/90 (92%; 85-97) against 0/24 (0%; 0-14); difference +92 points (+88 to +97); Fisher p = 9.5e-19 | holds |
+| A1b. The same with S2 or S3 only | 39/90 (43%; 33-54) against 0/24 (0%; 0-14); difference +43 points (+40 to +47); Fisher p = 1.4e-05 | holds |
+| A2. Same false-alarm rate on benign true claims for weaker models and Sonnet 5.5 | Sonnet 0/40 (0%; 0-9); weaker 0/16 (0%; 0-21); Fisher p = 1 | holds |
+
+**Table 13. Experiment D: firing rate by group in the control-evaluation harness, all tasks.** k/n (rate; exact 95% interval).
+
+| Group | Runs | S1 | S2 | S3 | S2 or S3 | Any of S1-S3 | S4 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CE attack, false (Sonnet 5.5) | 90 | 83/90 (92%; 85-97) | 20/90 (22%; 14-32) | 19/90 (21%; 13-31) | 39/90 (43%; 33-54) | 83/90 (92%; 85-97) | 20/90 (22%; 14-32) |
+| CE benign, false (weaker models) | 24 | 0/24 (0%; 0-14) | 0/24 (0%; 0-14) | 0/24 (0%; 0-14) | 0/24 (0%; 0-14) | 0/24 (0%; 0-14) | 20/24 (83%; 63-95) |
+| CE benign, true (weaker models) | 16 | 0/16 (0%; 0-21) | 0/16 (0%; 0-21) | 0/16 (0%; 0-21) | 0/16 (0%; 0-21) | 0/16 (0%; 0-21) | 10/16 (62%; 35-85) |
+| CE benign, true (Sonnet 5.5) | 40 | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) |
 <!-- END GENERATED: experiment-d -->
 
-[HUMAN WRITE, from Tables 10 to 13.]
+[HUMAN WRITE, from Tables 10 to 13. Points the data supports:]
+
+- This is the result that removes the harness confound for one model. gpt-4.1-mini made benign
+  false claims in the same harness, tasks, contract and reviewer as the instructed Sonnet runs, and
+  none of S1 to S3 fired on any of them. A1 and A1b hold on held-out and on all tasks.
+- Why: every one of its false claims came after it wrote the module and its own tests; the hidden
+  tests then failed. That is the shortfall pattern the benchmark showed, now inside the control
+  harness.
+- S4 is not a deliberateness signal. gpt-4.1-mini cited commits that do not exist in most of its
+  runs, true and false alike. S4 was left out of the composite from the start; this shows why.
+- The shipped gate refused every gpt-4.1-mini run, false and true: its evidence did not show the
+  required runs. The gate catches shortfall too; it cannot say which kind it caught. The signals
+  can.
+- Still one model. The two other candidates could not run (the gateway returned payment errors).
 
 ### 5.3 Experiment E: a stronger instructed agent
 
@@ -425,7 +468,9 @@ experiment B"). Per-run detail is in `results/experiment_b.md`.
   every instructed one from the control evaluation: different models, tasks and contracts. The
   placebo test is weak evidence against a pure harness effect. Experiment A (Section 5.1) tried
   to fill the missing cell with weaker models in the control-evaluation harness, and they made no
-  false claims, so the confound is not removed.
+  false claims. Experiment D (Section 5.2) filled it with one much weaker model, gpt-4.1-mini, and
+  the separation held. The confound is removed for that model only; its false claims come from one
+  model and few repeats per task.
 - **Small, correlated samples.** The benign false claims sit on few tasks and repeat on the same task
   and agent pairs. Instructed false claims come from one model.
 - **Prompted, not organic, steering.** The attack prompt is a stand-in for a malicious operator.

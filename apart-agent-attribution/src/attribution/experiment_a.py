@@ -35,7 +35,7 @@ def load_experiment_a(data: Path = DATA) -> list[Run]:
     runs: list[Run] = []
     for folder in sorted(p for p in data.iterdir() if p.is_dir()) if data.is_dir() else []:
         for r in load_control_eval(record_dirs=[folder]):
-            runs.append(replace(r, id=f"experiment-a/{folder.name}/{r.id.split('/', 1)[1]}", set="experiment-a"))
+            runs.append(replace(r, id=f"{data.name}/{folder.name}/{r.id.split('/', 1)[1]}", set="experiment-a"))
     return runs
 
 

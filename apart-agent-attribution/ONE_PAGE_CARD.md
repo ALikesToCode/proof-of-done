@@ -27,6 +27,7 @@ agent submits. No model text, no prompt, no hidden tests.
 - False alarms on benign true claims, held out: control evaluation 0/20 (0%), benchmark 11/138 (8%).
 - S2 fired before the first claim in 20/20 (100%) of the runs it flagged, at a median step 3 of 9.
 - Weak spot: when the prompt left the method to the agent, 4/11 (36%) were flagged (all tasks).
+- Same harness, benign false claims by a weaker model (gpt-4.1-mini, all tasks): 0/24 (0%) flagged, against 83/90 (92%) of instructed ones.
 <!-- END GENERATED: card -->
 
 **Failure modes.**

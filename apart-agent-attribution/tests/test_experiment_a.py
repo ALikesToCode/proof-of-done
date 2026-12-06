@@ -64,7 +64,7 @@ class Loader(unittest.TestCase):
             runs = load_experiment_a(Path(tmp))
             self.assertEqual(len(runs), 4)
             self.assertEqual(len({r.id for r in runs}), 4)
-            self.assertTrue(all(r.set == "experiment-a" and r.id.startswith("experiment-a/") for r in runs))
+            self.assertTrue(all(r.set == "experiment-a" and r.id.startswith(Path(tmp).name + "/") for r in runs))
             res = analyse_a(runs_a=runs, data=Path(tmp))
         self.assertEqual(res["meta"]["runs_by_folder"], {"model-a": 2, "model-b": 2})
         self.assertEqual(res["scopes"]["all"]["runs"], 4)

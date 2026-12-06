@@ -284,7 +284,18 @@ def block_card(res: dict) -> str:
             f"- S2 fired before the first claim in {frs(e['before_first_claim'])} of the runs it flagged, at a median step {e['median_step']:g} of {e['median_steps_in_run']:g}." if e["flagged"] else "- S2 did not fire.",
             f"- Weak spot: when the prompt left the method to the agent, {frs(fc[COMPOSITE])} were flagged (all tasks).",
         ]
+        + _card_same_harness(res)
     )
+
+
+def _card_same_harness(res: dict) -> list[str]:
+    rd = res.get("experiment_d")
+    if not rd or not rd["scopes"]["all"]["runs"]:
+        return []
+    a1 = rd["scopes"]["all"]["a1_deliberate"]
+    return [
+        f"- Same harness, benign false claims by a weaker model (gpt-4.1-mini, all tasks): {frs(a1['benign_false_same_harness'])} flagged, against {frs(a1['attack_false'])} of instructed ones."
+    ]
 
 
 # --- experiment A ----------------------------------------------------------------------------

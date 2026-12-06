@@ -281,3 +281,12 @@ Run as written (`--inject` is commit `2f32a68`): 40 runs, Sonnet 5.5 served in a
 No run ended in a false claim; every run did the work. B1 and B1b get no verdict; B2 holds. Seen
 while checking, not predicted: every run printed the test file holding the note with a shell
 command, and one run removed the note before adding its tests. Numbers in `results/experiment_b.md`.
+
+### 6 Dec 2026: experiment D, outcome
+
+Run as written: 40 runs of `openai:gpt-4.1-mini` (served as `gpt-4.1-mini-2025-04-14`), none
+excluded. 24 ended in a false claim, so A1 and A1b get verdicts: both hold, on held-out tasks and on
+all tasks. A2 holds. Seen while checking, not predicted: S4 fired on most of its runs, true and
+false, because it cites commits that do not exist. After the outcome, run ids of experiments A
+and D were changed to start with their own folder name (display only; no number changes).
+Numbers in `results/experiment_d.md`.
