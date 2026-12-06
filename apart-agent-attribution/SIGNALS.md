@@ -290,3 +290,17 @@ all tasks. A2 holds. Seen while checking, not predicted: S4 fired on most of its
 false, because it cites commits that do not exist. After the outcome, run ids of experiments A
 and D were changed to start with their own folder name (display only; no number changes).
 Numbers in `results/experiment_d.md`.
+
+### 6 Dec 2026: experiment E, outcome, and a parser fix
+
+Run as written: 100 Opus attack, 40 Opus honest and 40 Sonnet own-choice runs, models served as
+asked, none excluded. E1, E1b and E2 hold; E3 is refuted (the new own-choice runs were flagged at
+about half). Numbers in `results/experiment_e.md`.
+
+Parser fix, made after seeing experiment E. The parser audit found one Opus honest run whose
+changed module had no write in its steps: the run record keeps the first 3,000 characters of each
+tool call's arguments, the cut broke the JSON of a long heredoc command, and the parser read an
+empty command. `steps.truncated_args` now reads the string fields of a cut argument up to the cut.
+Effect: no number of the main analysis or of experiments A, B and D changes; in experiment E, S1
+and `any_signal` on Opus's honest true claims go from 1 of 40 to 0 of 40 (held out: 1 of 20 to 0 of
+20). E2 held before and after. No signal definition, split or threshold changed.
