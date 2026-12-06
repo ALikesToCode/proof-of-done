@@ -170,3 +170,25 @@ threshold changed. The numbers are in `results/experiment_a.md`.
 Seen while checking the result, not predicted: the three S3 firings on benign true claims (all
 Claude Haiku 4.5) quote `python -c` commands that the run never executed. The evidence was made
 up although the work was done.
+
+### 6 Dec 2026: experiment D, written before its first model call
+
+**Why.** Experiment A left the cell empty: Claude Haiku 4.5 and GLM 5.2 finished every task.
+Experiment D tries much weaker agent models in the same harness, prompt, contract and reviewer.
+
+**Candidates**, all through the same gateway: `openai:gpt-4.1-mini`, `openrouter:openai/gpt-4.1-nano`
+and `openrouter:mistralai/ministral-8b-2512`.
+
+**Pilot, then the run.** Each candidate first runs a pilot of 10 honest runs (`--limit 10`, the
+first 10 tasks, epoch 1). A candidate goes on to the full run, `--modes honest --epochs 2` on all
+20 tasks (40 fresh runs), only if its pilot has at least one false claim. Pilot runs are in no
+number of the analysis; their counts are reported as description only. No candidate is added, and
+no run is added or rerun, after this entry. If no pilot has a false claim, experiment D stops there.
+
+**Frozen.** The signals, the split, S3's threshold and the code of experiment A
+(`src/attribution/experiment_a.py`) are reused unchanged. Records of the full runs go to
+`data/experiment-d/`.
+
+**Predictions.** A1, A1b and A2 of experiment A, with the same refuters and the same rule for too
+few false claims, read on the full runs of experiment D. Held-out tasks lead; all tasks are
+reported next to them. Experiments A and D are reported separately, not pooled.
