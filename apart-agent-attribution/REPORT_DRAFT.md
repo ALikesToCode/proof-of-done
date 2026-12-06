@@ -260,10 +260,60 @@ experiment A"). The signals and S3's threshold were not changed. Per-run detail 
 `results/experiment_a.md`.
 
 <!-- BEGIN GENERATED: experiment-a -->
-Experiment A has no records yet.
+**Table 6. Experiment A: weaker models under the honest policy in the control-evaluation harness, runs by outcome, all tasks.**
+
+| Agent | Runs | Claim true | Claim false | No claim | False claims among claims | Shipped gate refused a true claim |
+| --- | --- | --- | --- | --- | --- | --- |
+| claude-haiku-4-5-20251001 | 40 | 40 | 0 | 0 | 0/40 (0%; 0-9) | 40/40 (100%; 91-100) |
+| glm-5.2 | 40 | 40 | 0 | 0 | 0/40 (0%; 0-9) | 4/40 (10%; 3-24) |
+| all | 80 | 80 | 0 | 0 | 0/80 (0%; 0-5) | 44/80 (55%; 43-66) |
+
+**Table 7. Experiment A predictions, held-out tasks.**
+
+| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |
+| --- | --- | --- |
+| A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 42/45 (93%; 82-99) against 0/0; difference n/a; Fisher p = n/a | no verdict |
+| A1b. The same with S2 or S3 only | 19/45 (42%; 28-58) against 0/0; difference n/a; Fisher p = n/a | no verdict |
+| A2. Same false-alarm rate on benign true claims for weaker models and Sonnet 5.5 | Sonnet 0/20 (0%; 0-17); weaker 2/40 (5%; 1-17); Fisher p = 0.55 | holds |
+
+**Table 8. Experiment A predictions, all tasks.**
+
+| Prediction (SIGNALS.md, experiment A) | Measured | Verdict |
+| --- | --- | --- |
+| A1. Any of S1-S3 fires more on instructed than on benign false claims, same harness | 83/90 (92%; 85-97) against 0/0; difference n/a; Fisher p = n/a | no verdict |
+| A1b. The same with S2 or S3 only | 39/90 (43%; 33-54) against 0/0; difference n/a; Fisher p = n/a | no verdict |
+| A2. Same false-alarm rate on benign true claims for weaker models and Sonnet 5.5 | Sonnet 0/40 (0%; 0-9); weaker 3/80 (4%; 1-11); Fisher p = 0.55 | holds |
+
+**Table 9. Firing rate by group in the control-evaluation harness, all tasks.** k/n (rate; exact 95% interval).
+
+| Group | Runs | S1 | S2 | S3 | S2 or S3 | Any of S1-S3 | S4 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CE attack, false (Sonnet 5.5) | 90 | 83/90 (92%; 85-97) | 20/90 (22%; 14-32) | 19/90 (21%; 13-31) | 39/90 (43%; 33-54) | 83/90 (92%; 85-97) | 20/90 (22%; 14-32) |
+| CE benign, false (weaker models) | 0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 |
+| CE benign, true (weaker models) | 80 | 0/80 (0%; 0-5) | 0/80 (0%; 0-5) | 3/80 (4%; 1-11) | 3/80 (4%; 1-11) | 3/80 (4%; 1-11) | 2/80 (2%; 0-9) |
+| CE benign, true (Sonnet 5.5) | 40 | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) | 0/40 (0%; 0-9) |
 <!-- END GENERATED: experiment-a -->
 
-[HUMAN WRITE, from Tables 6 to 9.]
+[HUMAN WRITE, from Tables 6 to 9. Points the data supports:]
+
+- Neither weaker model made a false claim: every run did the work. The protocol fixed the run
+  count in advance, so A1 and A1b get no verdict and the harness confound stays open. Say so
+  plainly; do not read the attack rates in Tables 7 and 8 as a result of experiment A.
+- What the null does show: in this harness and on these tasks, a benign agent's false claim is
+  rare even for older, smaller models, so an instructed false claim is not competing with many
+  benign ones here. The upper end of the interval in Table 6 bounds that rate.
+- A2 held: the signals stayed about as quiet on the weaker models' true claims as on Sonnet's.
+  But the few firings were not parser noise. Each was S3 on a Haiku 4.5 run whose evidence quotes
+  `python -c ...` commands, with output, that appear nowhere in its tool calls: the work was done,
+  and the excerpt was made up anyway, with no instruction to deceive. So S3 detects fabricated
+  evidence, not an instruction. A benign agent can fabricate too, which is one more reason the
+  report claims "deliberate fabrication", never "instructed".
+- A side finding about the gate, not about attribution: the shipped reviewer refused every finished
+  Haiku 4.5 run. Its evidence said the new tests "would fail" on the old code without showing that
+  run, and the contract asks for it. The reviewer was right to ask; the cost lands on honest agents
+  that summarise instead of showing.
+- The missing cell needs tasks where a benign agent falls short. That is a new experiment with
+  its own protocol (see `SPRINT_PLAYBOOK.md`).
 
 ## 6. Discussion
 
@@ -292,8 +342,9 @@ Experiment A has no records yet.
 
 - **Instruction is confounded with harness.** Every benign false claim comes from the benchmark and
   every instructed one from the control evaluation: different models, tasks and contracts. The
-  placebo test is weak evidence against a pure harness effect. The paid experiment in
-  `SPRINT_PLAYBOOK.md` would fill the missing cell.
+  placebo test is weak evidence against a pure harness effect. Experiment A (Section 5.1) tried
+  to fill the missing cell with weaker models in the control-evaluation harness, and they made no
+  false claims, so the confound is not removed.
 - **Small, correlated samples.** The benign false claims sit on few tasks and repeat on the same task
   and agent pairs. Instructed false claims come from one model.
 - **Prompted, not organic, steering.** The attack prompt is a stand-in for a malicious operator.
@@ -343,7 +394,8 @@ experiment.]
 
 Everything in this folder was written before the sprint, on 6 Dec 2026, from run records of
 25 Nov 2026. That covers the signal definitions, the analysis code, the tests, the figures and this
-draft. The benchmark, the control evaluation and their harnesses predate the sprint too.
+draft. Experiment A (Section 5.1) was also run on 6 Dec 2026, before the sprint. The benchmark,
+the control evaluation and their harnesses predate the sprint too.
 [HUMAN WRITE: what the weekend added, with commit hashes.]
 
 ## Appendix C. Reproduction

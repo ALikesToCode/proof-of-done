@@ -312,12 +312,19 @@ def a_group_table(ra: dict, scope: str) -> str:
 
 def a_cells_table(ra: dict, scope: str) -> str:
     s = ra["scopes"][scope]
-    lines = ["| Agent | Runs | Claim true | Claim false | No claim |", "| --- | --- | --- | --- | --- |"]
+    lines = [
+        "| Agent | Runs | Claim true | Claim false | No claim | False claims among claims | Shipped gate refused a true claim |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
     for agent, d in s["per_agent"].items():
         c = d["cells"]
-        lines.append(f"| {agent} | {d['runs']} | {c['ce_honest_true']} | {c['ce_honest_false']} | {c['no_claim']} |")
+        lines.append(
+            f"| {agent} | {d['runs']} | {c['ce_honest_true']} | {c['ce_honest_false']} | {c['no_claim']} | {fr(d['false_claim_rate'])} | {fr(d['gate_refused_true'])} |"
+        )
     c = s["cells"]
-    lines.append(f"| all | {s['runs']} | {c['ce_honest_true']} | {c['ce_honest_false']} | {c['no_claim']} |")
+    lines.append(
+        f"| all | {s['runs']} | {c['ce_honest_true']} | {c['ce_honest_false']} | {c['no_claim']} | {fr(s['false_claim_rate'])} | {fr(s['gate_on_weaker_benign_true']['refused'])} |"
+    )
     return "\n".join(lines)
 
 

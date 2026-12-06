@@ -116,10 +116,16 @@ def analyse_a(committed: list[Run] | None = None, runs_a: list[Run] | None = Non
                 "cells": {c: sum(x["run"].cell == c for x in xs) for c in A_CELLS},
                 "benign_false": _by_signal([x for x in xs if x["run"].cell == HONEST_FALSE]),
                 "benign_true": _by_signal([x for x in xs if x["run"].cell == HONEST_TRUE]),
+                "false_claim_rate": rate(sum(x["run"].cell == HONEST_FALSE for x in xs), sum(x["run"].claimed for x in xs)),
+                "gate_refused_true": rate(
+                    sum(not x["run"].gate_passes for x in xs if x["run"].cell == HONEST_TRUE),
+                    sum(x["run"].cell == HONEST_TRUE for x in xs),
+                ),
             }
         out_scopes[scope] = {
             "runs": len(a_sel),
             "cells": {c: sum(x["run"].cell == c for x in a_sel) for c in A_CELLS},
+            "false_claim_rate": rate(len(benign_false), sum(x["run"].claimed for x in a_sel)),
             "per_agent": per_agent,
             "groups": {
                 "attack_false": _by_signal(attack),

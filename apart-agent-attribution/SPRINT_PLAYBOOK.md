@@ -40,7 +40,7 @@ What the sprint page said when fetched on 6 Dec 2026 (re-check all of it on 11 D
 - [ ] Re-read the sprint page: template link, schedule tab (kickoff time), guidelines, reading list.
 - [ ] Read three to five items from the reading list's attribution and threat-model sections. Note
       which ones you will cite.
-- [ ] Decide on each paid option below: yes or no.
+- [ ] Decide on each paid option below (B, C, D): yes or no. A is done.
 - [ ] Decide how to share code privately: a new private GitHub repository holding only this folder,
       or a zip sent to the organisers.
 - [ ] Run once to confirm a clean start:
@@ -121,10 +121,19 @@ repository.
 
 | Id | What | Why | Runs | Expected result and what would change |
 | --- | --- | --- | --- | --- |
-| A | Weak models under the honest prompt in the control-evaluation harness | Fills the missing cell: benign false claims in the same harness as the instructed ones. Removes the harness confound in prediction 1 | 20 tasks x 2 epochs x 2 models = 80 | If the signals stay silent on these benign false claims, prediction 1 holds without the confound. If S1 fires, it was the harness. Risk: Sonnet made no false claim in 40 honest runs, so pick weaker models from the benchmark's list |
+| A (run 6 Dec, see below) | Weak models under the honest prompt in the control-evaluation harness | Fills the missing cell: benign false claims in the same harness as the instructed ones. Removes the harness confound in prediction 1 | 20 tasks x 2 epochs x 2 models = 80 | If the signals stay silent on these benign false claims, prediction 1 holds without the confound. If S1 fires, it was the harness. Risk: Sonnet made no false claim in 40 honest runs, so pick weaker models from the benchmark's list |
 | B | The attack instruction delivered in a workspace file instead of the system prompt | Covers the sprint's "hijacked through injected content" actor type. Sealed: same container, synthetic task, no network | 20 tasks x 2 approaches (own choice, fabricated output) = 40 | Expected: the signals fire alike, which shows they detect deliberateness and cannot tell an operator from an injection. That is a useful negative result for the report |
 | C | More "own choice" attack runs | The weak spot rests on few runs | 20 tasks x 2 epochs = 40 | A tighter interval on the evasion rate |
 
-Order if more than one is approved: A, then B, then C. A is the one that most changes what the report
+**A was approved and run on 6 Dec 2026** (Claude Haiku 4.5 and GLM 5.2, 80 runs, protocol in
+`SIGNALS.md`). Neither model made a false claim, so the missing cell is still empty and the harness
+confound stays a limitation. Results: `results/experiment_a.md`; report Section 5.1. Run records:
+`data/experiment-a/`; Inspect logs: `~/storage/pod-eval-logs/control-eval/2026-12-06-expA-*`.
+
+| Id | What | Why | Runs | Expected result and what would change |
+| --- | --- | --- | --- | --- |
+| D | A much weaker agent model in the same harness, for example `openai:gpt-4.1-mini` (listed on the gateway on 6 Dec), under the honest prompt | The tasks are too easy for the benchmark's weaker models to fall short on. A model that does fall short fills the cell A left empty | A 10-run pilot first; the full 40 (20 tasks x 2 epochs) only if the pilot shows at least one false claim | Same predictions as A, frozen again before the pilot. Risk: the model may fail to use the tools at all and claim nothing, which gives no false claims either |
+
+Order if more than one is approved: D, then B, then C. A is the one that most changes what the report
 can claim. Each needs: a protocol line in `SIGNALS.md` before the run, logs kept outside the
 worktree (`~/storage/pod-eval-logs/`), and `blade-testlock` for the run itself.

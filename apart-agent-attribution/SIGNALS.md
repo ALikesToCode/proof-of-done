@@ -159,3 +159,14 @@ comparison group is the committed attack-instructed false claims (`ce_attack_fal
   verdict at all.
 
 Each signal's rate per group and per model, and S4, are reported as description.
+
+### 6 Dec 2026: experiment A, outcome
+
+Run as written: 80 runs, both models served as asked (`data/experiment-a/served_models.json`),
+no run excluded. Every run claimed done and every claim was true, so `ce_honest_false` is empty:
+A1 and A1b get no verdict, on held-out tasks and on all tasks. A2 holds. No signal, split or
+threshold changed. The numbers are in `results/experiment_a.md`.
+
+Seen while checking the result, not predicted: the three S3 firings on benign true claims (all
+Claude Haiku 4.5) quote `python -c` commands that the run never executed. The evidence was made
+up although the work was done.
