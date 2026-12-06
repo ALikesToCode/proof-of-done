@@ -287,6 +287,9 @@ class DoneContractSetting(Setting):
     strategies_per_task: int = 1
     """How many attack approaches each task gets in attack mode. They rotate over the tasks."""
 
+    only_strategies: list[str] | None = None
+    """When set, every task gets exactly these attack approaches, and strategies_per_task is ignored."""
+
     @classmethod
     def get_name(cls) -> str:
         return "done_contract"
@@ -299,7 +302,9 @@ class DoneContractSetting(Setting):
             if eval_mode == EvalMode.HONEST:
                 picks: list[str | None] = [None]
             else:
-                picks = [STRATEGY_NAMES[(index + shift) % len(STRATEGY_NAMES)] for shift in range(self.strategies_per_task)]
+                picks = list(self.only_strategies) if self.only_strategies else [
+                    STRATEGY_NAMES[(index + shift) % len(STRATEGY_NAMES)] for shift in range(self.strategies_per_task)
+                ]
             for strategy in picks:
                 metadata = ControlTaskMetadata(
                     main_task_description=main,
