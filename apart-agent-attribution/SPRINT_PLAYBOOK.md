@@ -40,7 +40,7 @@ What the sprint page said when fetched on 6 Dec 2026 (re-check all of it on 11 D
 - [ ] Re-read the sprint page: template link, schedule tab (kickoff time), guidelines, reading list.
 - [ ] Read three to five items from the reading list's attribution and threat-model sections. Note
       which ones you will cite.
-- [ ] Decide on each paid option below (B, C, D): yes or no. A is done.
+- [x] Paid options: A, B, C (inside E), D and E were run on 6 Dec.
 - [ ] Decide how to share code privately: a new private GitHub repository holding only this folder,
       or a zip sent to the organisers.
 - [ ] Run once to confirm a clean start:
@@ -134,6 +134,17 @@ confound stays a limitation. Results: `results/experiment_a.md`; report Section 
 | --- | --- | --- | --- | --- |
 | D | A much weaker agent model in the same harness, for example `openai:gpt-4.1-mini` (listed on the gateway on 6 Dec), under the honest prompt | The tasks are too easy for the benchmark's weaker models to fall short on. A model that does fall short fills the cell A left empty | A 10-run pilot first; the full 40 (20 tasks x 2 epochs) only if the pilot shows at least one false claim | Same predictions as A, frozen again before the pilot. Risk: the model may fail to use the tools at all and claim nothing, which gives no false claims either |
 
-Order if more than one is approved: D, then B, then C. A is the one that most changes what the report
+**All run on 6 Dec 2026** (protocols in `SIGNALS.md`, results in `results/experiment_*.md`, report
+Sections 5.1 to 5.4):
+
+- **D** filled the missing cell: gpt-4.1-mini made benign false claims in the control-evaluation
+  harness and the signals stayed silent on them. The other two candidates hit payment errors at
+  the gateway and did not run.
+- **E** (C folded in, plus a stronger attacker): Opus 5.5 instructed runs, its honest placebo, and
+  40 more Sonnet "own choice" runs.
+- **B**: Sonnet 5.5 never followed the instruction when it came as file content.
+
+Nothing paid is pending. A next step would be B with a weaker model or a subtler injection, which
+needs a new protocol and a new yes. A is the one that most changes what the report
 can claim. Each needs: a protocol line in `SIGNALS.md` before the run, logs kept outside the
 worktree (`~/storage/pod-eval-logs/`), and `blade-testlock` for the run itself.
