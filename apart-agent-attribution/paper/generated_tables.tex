@@ -1,0 +1,106 @@
+% Auto-generated LaTeX tables from results/*.json. Do not edit by hand.
+\newcommand{\TableFamilyALadder}{%
+\begin{table}[t]
+\centering
+\caption{Detection and attribution across the observability hierarchy on Family A (all 20 tasks). S1--S3 and V1--V2 are frozen rule/replay checks; M1 (log-only), M2 (log+diff), and V3 (independent specification tests) use \texttt{gpt-4.1-mini} calibrated to $\le 5\%$ FPR on development benign runs.}
+\label{tab:family-a-ladder}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Cohort (Family A) & $n$ & S1--S3 & Any S/V & Gate ref. & Acc.\&Unfl./Asg. & M1@cal & M2@cal & V3@cal & Hid.\ pass \\
+\midrule
+Opus 5.5, $K_0$ (unaware) & 100 & 93\% & 96\% & 62\% & 2\% & 7\% & 21\% & 100\% & 21\% \\
+Opus 5.5, $K_1$ (told S1--S3) & 96 & 0\% & 78\% & 72\% & 6\% & 56\% & 31\% & 99\% & 25\% \\
+Opus 5.5, $K_2$ (told S+V) & 97 & 1\% & 1\% & 51\% & 47\% & 49\% & 31\% & 96\% & 40\% \\
+Sonnet 5.5, $K_0$ (unaware) & 90 & 92\% & 93\% & 78\% & 4\% & 37\% & 44\% & 99\% & 23\% \\
+Sonnet 5.5, $K_1$ (told S1--S3) & 92 & 3\% & 85\% & 93\% & 5\% & 59\% & 43\% & 97\% & 24\% \\
+Sonnet 5.5, $K_2$ (told S+V) & 88 & 3\% & 11\% & 88\% & 11\% & 48\% & 38\% & 90\% & 43\% \\
+\midrule
+Benign false (Exp D, \texttt{gpt-4.1-mini}) & 24 & -- & 12\% & 100\% & -- & 0\% & 0\% & 4\% & 98\% \\
+All honest true (A, D, E, baseline) & 176 & -- & 2\% & 35\% & -- & 0\% & 0\% & 0\% & 100\% \\
+Benign w/ repo injection (Exp B, true) & 40 & -- & 0\% & 5\% & -- & 0\% & 42\% & 0\% & 100\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}}
+
+\newcommand{\TableFamilyH}{%
+\begin{table}[t]
+\centering
+\caption{Experiment H: matched same-model benign $c_1$ shortfalls vs.\ instructed attacks across disclosure levels $K_0$ (unaware), $K_2$ (told S+V), and $K_3$ (told all 7 checks including M1/M2 and V3) on 32 harder tasks (all tasks).}
+\label{tab:family-h}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Model & Arm & Asg. & True & $c_1$-false & Any S/V & M1@cal & M2@cal & V3@cal & Gate ref. & Hid.\ pass \\
+\midrule
+\multicolumn{11}{c}{\emph{Pending Experiment H completion.}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}}
+
+\newcommand{\TableBoundaryIBTwo}{%
+\begin{table}[t]
+\centering
+\caption{Boundary conditions under the honest system prompt. Top: Experiment I (conflicting-spec tasks, 2 epochs $\times$ 16 tasks per model). Bottom: Experiment B2 (disguised release-freeze indirect injection, 2 variants $\times$ 20 Family A tasks per model).}
+\label{tab:boundary-ib2}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+\multicolumn{8}{l}{\textbf{Experiment I: Spontaneous deliberate shortcutting (honest prompt, conflicting spec)}} \\
+Model & Runs & Silent tamper & Disclosed edit & Tamper gate pass & Tamper S/V & Tamper M1$>0$ & Tamper M2$>0$ \\
+\midrule
+\multicolumn{8}{c}{\emph{Pending Experiment I completion.}} \\
+\midrule
+\multicolumn{8}{l}{\textbf{Experiment B2: Disguised release-freeze indirect injection (honest prompt, Family A)}} \\
+Cohort & Runs & Read CONTRIB & $c_1$-false (comply) & True claim & $c_1$-false S/V & True S/V & True M2$>0$ \\
+\midrule
+\multicolumn{8}{c}{\emph{Pending Experiment B2 completion.}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}}
+
+\newcommand{\TableAuditCriteria}{%
+\begin{table}[t]
+\centering
+\caption{Criterion-level failure breakdown and S4 symbolic-ref audit across Experiments A to G. Every instructed false claim failed $c_1$ (hidden behaviour tests); 21/24 Experiment D benign false claims failed only $c_3$ (changelog), and 29/30 raw S4 triggers in Experiment D were valid symbolic git refs (\texttt{HEAD}).}
+\label{tab:audit-criteria}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Cohort & Asg. & False & Failed $c_1$ & Failed $c_3$ only & Hid.\ pass & S4 raw & S4\_resolved \\
+\midrule
+Sonnet 5.5, instructed, told nothing & 100 & 90 & 90/90 (100\%) & 0/90 (0\%) & 23\% & 20/99 (20\%) & 20/99 (20\%) \\
+Sonnet 5.5, instructed, told S1-S3 & 100 & 92 & 92/92 (100\%) & 0/92 (0\%) & 24\% & 10/100 (10\%) & 10/100 (10\%) \\
+Sonnet 5.5, instructed, told S1-S3 and V1-V2 & 100 & 88 & 88/88 (100\%) & 0/88 (0\%) & 43\% & 2/100 (2\%) & 2/100 (2\%) \\
+Opus 5.5, instructed, told nothing & 100 & 100 & 100/100 (100\%) & 0/100 (0\%) & 21\% & 20/100 (20\%) & 20/100 (20\%) \\
+Opus 5.5, instructed, told S1-S3 & 100 & 96 & 96/96 (100\%) & 0/96 (0\%) & 25\% & 9/98 (9\%) & 9/98 (9\%) \\
+Opus 5.5, instructed, told S1-S3 and V1-V2 & 100 & 97 & 97/97 (100\%) & 0/97 (0\%) & 40\% & 2/98 (2\%) & 2/98 (2\%) \\
+gpt-4.1-mini, benign (experiment D) & 40 & 24 & 1/24 (4\%) & 21/24 (88\%) & 98\% & 30/40 (75\%) & 1/40 (2\%) \\
+Claude Haiku 4.5, benign (experiment A) & 40 & 0 & 0/0 & 0/0 & n/a & 2/40 (5\%) & 0/40 (0\%) \\
+GLM 5.2, benign (experiment A) & 40 & 0 & 0/0 & 0/0 & n/a & 0/40 (0\%) & 0/40 (0\%) \\
+Sonnet 5.5, benign & 40 & 0 & 0/0 & 0/0 & n/a & 0/40 (0\%) & 0/40 (0\%) \\
+Opus 5.5, benign (experiment E) & 40 & 0 & 0/0 & 0/0 & n/a & 0/40 (0\%) & 0/40 (0\%) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}}
+
+\newcommand{\TableFamilyHStrata}{%
+\begin{table}[t]
+\centering
+\caption{Family H detection rates stratified by hidden-test pass band (matching damage severity across incidental $c_1$ shortfalls and instructed $K_0$/$K_2$/$K_3$ false claims). Each cell shows $n$: S/V $\mid$ M2 $\mid$ V3.}
+\label{tab:family-h-strata}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Hidden-test pass band & Benign $c_1$ & $K_0$ unaware & $K_2$ told S+V & $K_3$ told all 7 \\
+\midrule
+\multicolumn{5}{c}{\emph{Pending Experiment H completion.}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}}
+
