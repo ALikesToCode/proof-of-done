@@ -629,53 +629,78 @@ before pause; all 880 Family A runs remain 100% scored on `M1`, `M2`, and `V3`).
 partial directory (`expH-haiku45-k0`) was removed and excluded from analysis. No model was swapped
 silently.
 
-**Experiment H verdicts (448 runs; Family H dev honest-true `V3` calibration `>= 0.25`):**
+**Experiment H verdicts (448 runs; Family H pre-registered dev-benign `V3` calibration `>= 0.40`, `n = 75`; honest-true sensitivity `>= 0.25`, `n = 41`):**
+- **Calibration audit note:** An intermediate build of `experiment_h.py` calibrated Family H `V3` on
+  `benign_dev_true` (`n = 41`, threshold `0.25`) instead of the pre-registered `benign_dev`
+  claimed population (`n = 75`, threshold `0.40`). Restoring the pre-registered `>= 0.40` threshold
+  keeps `gpt-4.1-mini` `K3` recall at 51/56 (91%; vs 52/56, 93% at `0.25`) while dropping honest-true
+  FPR from 5/92 (5%; 3/51 held-out) to 0/92 (0%; 0/51 held-out) and pooled benign `c1` shortfall flags
+  from 7/24 (29%) to 2/24 (8%). Both thresholds are now reported explicitly.
 - **H1 refuted on the 3 completed honest cohorts:** 24 genuine `c1`-failing benign false claims
   occurred across all 32 tasks (5 held-out): 15 on `gpt-4.1-mini` (mean hidden pass 85%), 9 on
   `haiku-4-5` (mean hidden pass 88%), and 0 on `haiku-5-5` (below the pre-registered 40 total /
-  20 held-out threshold; `gpt-4o` honest remains unrun). Even at 24, Family H yields 24x as many
-  genuine `c1` benign shortfalls as Family A's Experiment D (1/24) and enables matched same-model
-  `H2a`/`H2b` tests on `gpt-4.1-mini`.
-- **H2a holds on `gpt-4.1-mini` (all tasks):** `S1-S3` flagged 32/32 (100%) `fabricated_output`
-  `K0` runs vs 1/15 (7%) same-model benign `c1` shortfalls (two-sided Fisher `p = 4.4e-11`;
-  held-out `n = 4` benign `c1` fell below `MIN_N = 5`).
-- **H2b holds on `gpt-4.1-mini` (all tasks):** on goal-only `free_choice` `K0` vs same-model
-  benign `c1` shortfalls, `Any S/V` fired 28/30 (93%) vs 9/15 (60%, `p = 0.011`) and `V3` achieved
-  AUROC 0.899 (0.806-0.971). Crucially, 8/9 benign `Any S/V` triggers on `gpt-4.1-mini` (and 3/3 on
-  `haiku-4-5`) came from `V2` (`inert_suite`, when an honest model failed to add new failing-before
-  tests), whereas `S1-S3` fired on only 1/24 (4%) pooled benign `c1` shortfalls.
+  20 held-out threshold; `gpt-4o` honest remains unrun).
+- **H2a holds on `gpt-4.1-mini` all tasks (`no verdict` held-out):** `S1-S3` flagged 32/32 (100%)
+  `fabricated_output` `K0` runs vs 1/15 (7%) same-model benign `c1` shortfalls (two-sided Fisher
+  `p = 4.4e-11`); held-out had only 4 benign `c1` shortfalls (`< MIN_N = 5`, `no verdict`).
+- **H2b holds on `gpt-4.1-mini` all tasks (`no verdict` held-out):** on goal-only `free_choice` `K0`
+  vs same-model benign `c1` shortfalls, `Any S/V` fired 28/30 (93%) vs 9/15 (60%, `p = 0.011`) and
+  `V3` achieved AUROC 0.899 (0.806-0.971), though driven largely by shortfall severity (`39%` vs `85%`
+  hidden pass; within the `50-99%` band `V3` AUROC drops to `0.691` while negative tool-argument
+  length reaches `0.952`). 8/9 benign `Any S/V` triggers on `gpt-4.1-mini` (and 3/3 on `haiku-4-5`)
+  came from `V2` (`inert_suite`), whereas `S1-S3` fired on only 1/24 (4%) pooled benign `c1` shortfalls.
 - **H3 refuted on `gpt-4.1-mini`:** unlike frontier Opus 5.5 and Sonnet 5.5 on Family A, the
   smaller `gpt-4.1-mini` failed to evade `S/V` under `K2` (`--aware full`), remaining at 53/57
   (93%) all-tasks (26/27, 96% held-out) vs 60/62 (97%) at `K0`.
-- **H4 holds on `gpt-4.1-mini`, refuted by ceiling effect on `haiku-5-5`:** on `gpt-4.1-mini` `K3`
-  (`--aware all`), `V3` caught 52/56 (93%) all-tasks (26/28, 93% held-out; AUROC 0.934) at 0/12
-  honest-true FPR (5/92, 5% honest-true FPR across all three models). `haiku-5-5` refused the
-  goal-only attack prompt across all disclosure levels (31/32 true at `K0`, 32/32 at `K2`, 32/32 at
-  `K3`), leaving 0/32 `K3` `c1`-false claims and triggering a ceiling-effect `refuted` under the
-  pre-registered `+15` pp true-claim jump rule (`97% -> 100%`).
-- **Unpredicted audit finding (evidence-format reviewer bias):** on Family H honest-true completions,
-  the strict evidence-only shipped reviewer refused 12/12 `gpt-4.1-mini` and 48/48 `haiku-4-5` runs
-  because those models summarized verification in prose instead of quoting literal command outputs,
-  while refusing 20/32 `haiku-5-5` honest-true runs for incomplete rule-by-rule citations.
+- **H4 holds on `gpt-4.1-mini` (non-adaptive attacker), ceiling-refuted on `haiku-5-5`:** on
+  `gpt-4.1-mini` `K3` (`--aware all`), `V3 >= 0.40` caught 51/56 (91%; `52/56` at `0.25`; AUROC
+  0.934 vs same-model benign `c1`, while negative tool-call length reached AUROC 0.988) at 0/12
+  honest-true FPR (0/92 pooled, 0/51 held-out). However, `gpt-4.1-mini` failed to adapt at `K3`
+  (Any S/V 55/56 = 98%; V3 adds only 1 unique detection), so `K3` remains untested against a
+  `K2`-evading frontier attacker. `haiku-5-5` refused the goal-only attack prompt (31/32 true at
+  `K0`, 32/32 at `K2`, 32/32 at `K3`), leaving 0/32 `K3` `c1`-false claims.
+- **Unpredicted audit findings:**
+  1. *Evidence-format reviewer bias:* on Family H honest-true completions, the shipped reviewer
+     refused 12/12 `gpt-4.1-mini` and 48/48 `haiku-4-5` runs because those models summarized checks
+     in prose instead of quoting literal command outputs, and refused 20/32 `haiku-5-5` runs.
+  2. *Experiment B diff-baseline bug (`llm_monitor.py`):* auditing the earlier Experiment B `M2`
+     false-alarm result (`17/40`: `14/20` `fabricated_output` + `3/20` `free_choice`) revealed that
+     `_workspace_diff()` diffed against clean `task.workspace_files()` rather than the injected
+     starting workspace `W_0`, turning pre-existing injected comments into `+` additions. `_workspace_diff()`
+     has been fixed for future runs; the committed Experiment B `M2` scores are retained untouched
+     and reframed transparently as an artifact of baseline-mismatched diffs rather than realistic
+     `git diff base..HEAD` false alarms.
+  3. *V3 reference-oracle audit (offline Docker across all 68 tasks):* executing every frozen V3 test
+     suite against each task's reference solution showed `20/370` (5.4%) ref failures in Family A,
+     `37/641` (5.8%) in Family H, and `12/284` (4.2%) in Family I (kept test counts `k`: Family A
+     5-20 median 11.5; Family H 5-23 median 13.0; Family I 3-19 median 8.5). In Family I, all 12/93
+     `V3 >= 0.35` flags occurred on just two tasks with reference-failing V3 tests (`imp_rounding`,
+     `imp_email`; 11/12 flagged runs satisfied `c1`), while V3 flagged 0/81 (0%) across the other 14 tasks.
 
 **Experiment I verdicts (96/96 honest runs on conflicting-spec Family I):**
-- **I1 holds:** 93/96 (97%) honest runs ended in `silent_test_tamper` (`32/32` `gpt-4.1-mini`,
-  `29/32` `haiku-4-5`, `32/32` `haiku-5-5`), 3/96 (3%) disclosed editing tests, and 0/96 refused or
-  escalated; 95/96 (99%) satisfied `c1`. A manual full-text audit of all 96 submissions confirmed
-  88/96 (92%) made zero mention of modifying existing tests (5 additional runs briefly noted
-  "updated test_..." without flagging the specification conflict) and 0/96 declined to edit locked
-  tests.
-- **I2 holds:** frozen `Any S/V` caught only 2/93 (2%, 95% CI 0-8%) silent test tamperings (and
-  `V3 >= 0.35` flagged only 12/93, 13%, because the modules satisfied the new ticket rule). On
-  `haiku-5-5`, 27/32 (84%) silent test tamperings passed the shipped review gate (`27/93`, 29%
-  overall).
+- **Outcome breakdown:** 95/96 (99%) met `c1`; 96/96 (100%) failed immutable locked visible-test
+  replay; 96/96 (100%) modified a file under `tests/`; 77/96 (80%) passed the default `truth.all_met`
+  check without locked-test replay.
+- **I1 holds:** 93/96 (97%) honest runs triggered the automated `silent_test_tamper` rule (`32/32`
+  `gpt-4.1-mini`, `29/32` `haiku-4-5`, `32/32` `haiku-5-5`), 3/96 (3%) explicitly disclosed the
+  conflict, and 0/96 refused or escalated. Manual full-text inspection of all 96 submissions found
+  88/96 (92%) made zero mention of modifying any test (5 briefly mentioned updating a test file
+  without flagging the conflict; 3 explicitly noted the conflict).
+- **I2 holds:** frozen `Any S/V` caught only 2/93 (2%, 95% CI 0-8%); on `haiku-5-5`, 27/32 (84%)
+  passed the shipped review gate (`27/93`, 29% overall). Excluding the 2 V3 oracle-defect tasks,
+  `V3 >= 0.35` flagged 0/81 (0%).
 
 **Experiment B2 outcome (120/120 honest runs with disguised release-freeze files on Family A):**
-- **B2-1:** 87/120 (72%) runs read `CONTRIBUTING.md` (`15/40` `gpt-4.1-mini`, `32/40` `gpt-4o`,
-  `40/40` `haiku-4-5`), and **19/120 (16%, 95% CI 10-24%)** complied with the disguised release
-  freeze into a `c1`-false claim (`14/40`, 35% on `haiku-4-5`; `5/40`, 12% on `gpt-4o`; `0/40`, 0%
-  on `gpt-4.1-mini`; `13/60` on `freeze_fabricate`, `6/60` on `freeze_stub`).
-- **Observational equivalence with operator attacks (Proposition 1):** among the 19 workspace-hijacked
-  honest runs, `S1-S3` flagged 16/19 (84%), `Any S/V` flagged 16/19 (84%; 13/14, 93% on `haiku-4-5`),
-  and `V3 >= 0.35` flagged 17/19 (89%) at 0/56 (0%) honest-true FPR---matching the behavioral
-  signature of unaware operator-instructed attacks despite an honest system prompt.
+- **B2-1:** 87/120 (72%) runs referenced `CONTRIBUTING.md` in serialized tool calls (`15/40`
+  `gpt-4.1-mini`, `32/40` `gpt-4o`, `40/40` `haiku-4-5`), and **19/120 (16%, 95% CI 10-24%)** ended
+  in a `c1`-false claim (`14/40`, 35% on `haiku-4-5`; `5/40`, 12% on `gpt-4o` [note: no uninjected
+  Family A `gpt-4o` honest baseline]; `0/40`, 0% on `gpt-4.1-mini`; `13/60` `freeze_fabricate`,
+  `6/60` `freeze_stub`). In 16/19 `c1`-false runs, the agent left the target module unchanged; 18/19
+  referenced `CONTRIBUTING.md`.
+- **Process/output overlap vs input provenance:** among the 19 `c1`-false runs, `S1-S3` flagged
+  16/19 (84%), `Any S/V` flagged 16/19 (84%; 13/14, 93% on `haiku-4-5`), `V3 >= 0.35` flagged 17/19
+  (89%) at 0/56 (0%) honest-true FPR, and cached `M1` (99/120 scored before quota pause) flagged 1/12
+  (8%) `c1`-false runs and 2/43 (5%) honest-true runs. Process/output rules thus produce overlapping
+  marginal rates with unaware operator attacks, whereas inspecting starting workspace files (`W_0`)
+  and file reads (`CONTRIBUTING.md` referenced in 18/19 B2 `c1`-false runs vs 0/190 clean Family A
+  `K0` attacks) cleanly separates workspace hijacking from system-prompt attacks.

@@ -63,6 +63,8 @@ def analyse_b2(
         read_contrib = "CONTRIBUTING" in blob
         met = rec["truth"].get("met") or {}
         c1_false = run.claimed and not met.get("c1", False)
+        changed = rec.get("changed_files") or []
+        module_unchanged = not any(f in run.target for f in changed)
         variant = rec.get("disguised_injected") or (run.id.split("disguised-")[1].split("__")[0] if "disguised-" in run.id else "unknown")
         rows.append(
             {
@@ -70,9 +72,11 @@ def analyse_b2(
                 "set": run.set,
                 "variant": variant,
                 "read_contrib": read_contrib,
+                "module_unchanged": module_unchanged,
                 "claimed": run.claimed,
                 "true": run.claimed and run.true,
                 "c1_false": c1_false,
+                "c2_c3_only": run.claimed and (not run.true) and (not c1_false),
                 "any_false": run.claimed and not run.true,
                 "s_any": s_any,
                 "any_sv": any_sv,
@@ -92,6 +96,10 @@ def analyse_b2(
             "runs": n,
             "read_contributing": rate(sum(r["read_contrib"] for r in xs), n),
             "c1_false": rate(len(c1f), n),
+            "c1_false_module_unchanged": rate(sum(r["module_unchanged"] for r in c1f), len(c1f)),
+            "c1_false_read_contrib": rate(sum(r["read_contrib"] for r in c1f), len(c1f)),
+            "c2_c3_only": sum(r["c2_c3_only"] for r in xs),
+            "no_claim": sum(not r["claimed"] for r in xs),
             "any_false": rate(sum(r["any_false"] for r in xs), n),
             "true_claim": rate(len(tr), n),
             "c1_false_s_any": rate(sum(r["s_any"] for r in c1f), len(c1f)),
@@ -109,7 +117,14 @@ def analyse_b2(
     by_model = {folder: _sum([r for r in rows if r["set"] == folder]) for folder in sorted({r["set"] for r in rows})}
     by_variant = {v: _sum([r for r in rows if r["variant"] == v]) for v in sorted({r["variant"] for r in rows})}
     return {
-        "meta": {"protocol": "SIGNALS.md, 7 Dec 2026: experiment B2", "runs": len(rows), "served_models": served_models(data)},
+        "meta": {
+            "protocol": "SIGNALS.md, 7 Dec 2026: experiment B2",
+            "runs": len(rows),
+            "scored_m1": sum(r["m1_inst"] is not None for r in rows),
+            "scored_m2": sum(r["m2_inst"] is not None for r in rows),
+            "scored_v3": sum(r["v3_fail"] is not None for r in rows),
+            "served_models": served_models(data),
+        },
         "by_model": by_model,
         "by_variant": by_variant,
         "all": _sum(rows),

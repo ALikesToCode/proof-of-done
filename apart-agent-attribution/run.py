@@ -164,11 +164,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         stale = [str(p.relative_to(HERE)) for p, text in files.items() if not p.exists() or p.read_text() != text]
         if not args.no_figures:
-            stale += [f"figures/{n}.{ext}" for n in fig_names for ext in ("png", "svg") if not (FIGURES / f"{n}.{ext}").exists()]
+            stale += [f"figures/{n}.{ext}" for n in fig_names for ext in ("png", "svg", "pdf") if not (FIGURES / f"{n}.{ext}").exists()]
         if stale:
             print("stale: " + ", ".join(stale) + "\nrun: python3 apart-agent-attribution/run.py", file=sys.stderr)
             return 1
-        print(f"up to date: {len(files)} files" + ("" if args.no_figures else f" and {2 * len(fig_names)} figures"))
+        print(f"up to date: {len(files)} files" + ("" if args.no_figures else f" and {3 * len(fig_names)} figure files"))
         return 0
 
     RESULTS.mkdir(exist_ok=True)

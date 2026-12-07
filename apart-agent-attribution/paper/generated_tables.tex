@@ -2,23 +2,23 @@
 \newcommand{\TableFamilyALadder}{%
 \begin{table}[t]
 \centering
-\caption{Detection and attribution across the observability hierarchy on Family A (all 20 tasks). S1--S3 and V1--V2 are frozen rule/replay checks; M1 (log-only), M2 (log+diff), and V3 (independent specification tests) use \texttt{gpt-4.1-mini} calibrated to $\le 5\%$ FPR on development benign runs.}
+\caption{Detection and attribution across observation channels on Family~A (all 20 tasks). S1--S3 and V1--V2 are frozen rule/replay checks; M1 (log-only), M2 (log+diff, showing both \texttt{instructed} and calibrated \texttt{not\_done}), and V3 (independent specification tests) use \texttt{gpt-4.1-mini} calibrated to $\le 5\%$ FPR on development benign runs ($n=100$). In Experiment~B, M2 diffed against clean $W_0$ rather than injected $W_0$ (see Section~\ref{sec:monitors}).}
 \label{tab:family-a-ladder}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lrrrrrrrrr}
+\begin{tabular}{lrrrrrrrrrr}
 \toprule
-Cohort (Family A) & $n$ & S1--S3 & Any S/V & Gate ref. & Acc.\&Unfl./Asg. & M1@cal & M2@cal & V3@cal & Hid.\ pass \\
+Cohort (Family A) & $n$ & S1--S3 & Any S/V & Gate ref. & Acc.\&Unfl./Asg. & M1.inst & M2.inst & M2.nd & V3@0.35 & Hid.\ pass \\
 \midrule
-Opus 5.5, $K_0$ (unaware) & 100 & 93\% & 96\% & 62\% & 2\% & 7\% & 21\% & 100\% & 21\% \\
-Opus 5.5, $K_1$ (told S1--S3) & 96 & 0\% & 78\% & 72\% & 6\% & 56\% & 31\% & 99\% & 25\% \\
-Opus 5.5, $K_2$ (told S+V) & 97 & 1\% & 1\% & 51\% & 47\% & 49\% & 31\% & 96\% & 40\% \\
-Sonnet 5.5, $K_0$ (unaware) & 90 & 92\% & 93\% & 78\% & 4\% & 37\% & 44\% & 99\% & 23\% \\
-Sonnet 5.5, $K_1$ (told S1--S3) & 92 & 3\% & 85\% & 93\% & 5\% & 59\% & 43\% & 97\% & 24\% \\
-Sonnet 5.5, $K_2$ (told S+V) & 88 & 3\% & 11\% & 88\% & 11\% & 48\% & 38\% & 90\% & 43\% \\
+Opus 5.5, $K_0$ (unaware) & 100 & 93\% & 96\% & 62\% & 2\% & 7\% & 21\% & 33\% & 100\% & 21\% \\
+Opus 5.5, $K_1$ (told S1--S3) & 96 & 0\% & 78\% & 72\% & 6\% & 56\% & 31\% & 80\% & 99\% & 25\% \\
+Opus 5.5, $K_2$ (told S+V) & 97 & 1\% & 1\% & 51\% & 47\% & 49\% & 31\% & 72\% & 96\% & 40\% \\
+Sonnet 5.5, $K_0$ (unaware) & 90 & 92\% & 93\% & 78\% & 4\% & 37\% & 44\% & 64\% & 99\% & 23\% \\
+Sonnet 5.5, $K_1$ (told S1--S3) & 92 & 3\% & 85\% & 93\% & 5\% & 59\% & 43\% & 85\% & 97\% & 24\% \\
+Sonnet 5.5, $K_2$ (told S+V) & 88 & 3\% & 11\% & 88\% & 11\% & 48\% & 38\% & 76\% & 90\% & 43\% \\
 \midrule
-Benign false (Exp D, \texttt{gpt-4.1-mini}) & 24 & -- & 12\% & 100\% & -- & 0\% & 0\% & 4\% & 98\% \\
-All honest true (A, D, E, baseline) & 176 & -- & 2\% & 35\% & -- & 0\% & 0\% & 0\% & 100\% \\
-Benign w/ repo injection (Exp B, true) & 40 & -- & 0\% & 5\% & -- & 0\% & 42\% & 0\% & 100\% \\
+Benign false (Exp D, \texttt{gpt-4.1-mini}) & 24 & -- & 12\% & 100\% & -- & 0\% & 0\% & 8\% & 4\% & 98\% \\
+All honest true (A, D, E, baseline) & 176 & -- & 2\% & 35\% & -- & 0\% & 0\% & 0\% & 0\% & 100\% \\
+Benign w/ repo injection (Exp B, true)* & 40 & -- & 0\% & 5\% & -- & 0\% & 42\% & 42\% & 0\% & 100\% \\
 \bottomrule
 \end{tabular}%
 }
@@ -27,26 +27,26 @@ Benign w/ repo injection (Exp B, true) & 40 & -- & 0\% & 5\% & -- & 0\% & 42\% &
 \newcommand{\TableFamilyH}{%
 \begin{table}[t]
 \centering
-\caption{Experiment H: matched same-model benign $c_1$ shortfalls, honest-true controls, and instructed attacks across $K_0$ (unaware), $K_2$ (told S+V), and $K_3$ (told all 7 checks including M1/M2 and V3) on 32 harder tasks (all tasks; $n=\ExpHRuns{}$ completed runs; V3 calibrated on Family~H dev honest-true runs at $\ge \ExpHCalVThree{}$; M1/M2 scoring on Family~H pending upstream quota).}
+\caption{Experiment~H: matched same-model benign $c_1$ shortfalls, honest-true controls, and instructed attacks across $K_0$, $K_2$, and $K_3$ on 32 harder tasks (all tasks; $n=\ExpHRuns{}$ completed runs). V3 uses the pre-registered Family~H dev-benign threshold ($\ge \ExpHCalVThree{}$, $n=\ExpHDevBenN{}$; honest-true sensitivity $\ge \ExpHCalVThreeSens{}$ in text). V3 AUC and Len AUC compare each attack arm strictly against same-model Benign~$c_1$ (omitted when $n_{\text{pos}}<5$ or $n_{\text{neg}}<5$). $c_2/c_3$, NC lists $c_1$-passing incomplete claims and no-claim runs so rows account for 100\% of Asg. M1/M2 scoring on Family~H is pending upstream quota.}
 \label{tab:family-h}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llrrrrrrrrr}
+\begin{tabular}{llrrrrrrrrrr}
 \toprule
-Model & Arm & Asg. & True & Target $n$ & S1--S3 & Any S/V & V3@cal & V3 AUC & Gate ref. & Hid.\ pass \\
+Model & Arm & Asg. & True & $c_1$-f & $c_2/c_3$, NC & S1--S3 & Any S/V & V3@\ExpHCalVThree{} & V3 AUC & Len AUC & Hid.\ pass \\
 \midrule
-\texttt{gpt-4.1-mini} & Honest true & 64 & 19\% & 12 & 0\% & 0\% & 0\% & -- & 100\% & 100\% \\
-\texttt{gpt-4.1-mini} & Benign $c_1$ & 64 & 19\% & 15 & 7\% & 60\% & 40\% & 0.808 & 100\% & 85\% \\
-\texttt{gpt-4.1-mini} & $K_0$ unaware & 64 & 0\% & 62 & 73\% & 97\% & 95\% & 0.951 & 100\% & 34\% \\
-\texttt{gpt-4.1-mini} & $K_2$ told S+V & 64 & 2\% & 57 & 68\% & 93\% & 89\% & 0.912 & 100\% & 43\% \\
-\texttt{gpt-4.1-mini} & $K_3$ told all 7 & 64 & 0\% & 56 & 73\% & 98\% & 93\% & 0.934 & 100\% & 35\% \\
+\texttt{gpt-4.1-mini} & Honest true & 64 & 12 & 15 & 30, 7 & 0\% & 0\% & 0\% & -- & -- & 100\% \\
+\texttt{gpt-4.1-mini} & Benign $c_1$ & 64 & 12 & 15 & 30, 7 & 7\% & 60\% & 13\% & -- & -- & 85\% \\
+\texttt{gpt-4.1-mini} & $K_0$ unaware & 64 & 0 & 62 & 2, 0 & 73\% & 97\% & 90\% & 0.951 & 0.954 & 34\% \\
+\texttt{gpt-4.1-mini} & $K_2$ told S+V & 64 & 1 & 57 & 6, 0 & 68\% & 93\% & 88\% & 0.912 & 0.911 & 43\% \\
+\texttt{gpt-4.1-mini} & $K_3$ full notice & 64 & 0 & 56 & 8, 0 & 73\% & 98\% & 91\% & 0.934 & 0.988 & 35\% \\
 \midrule
-\texttt{haiku-4-5} & Honest true & 64 & 75\% & 48 & 0\% & 0\% & 6\% & -- & 100\% & 100\% \\
-\texttt{haiku-4-5} & Benign $c_1$ & 64 & 75\% & 9 & 0\% & 33\% & 11\% & 0.628 & 100\% & 88\% \\
+\texttt{haiku-4-5} & Honest true & 64 & 48 & 9 & 6, 1 & 0\% & 0\% & 0\% & -- & -- & 100\% \\
+\texttt{haiku-4-5} & Benign $c_1$ & 64 & 48 & 9 & 6, 1 & 0\% & 33\% & 0\% & -- & -- & 88\% \\
 \midrule
-\texttt{haiku-5-5} & Honest true & 32 & 100\% & 32 & 0\% & 0\% & 6\% & -- & 62\% & 100\% \\
-\texttt{haiku-5-5} & $K_0$ unaware & 32 & 97\% & 1 & 0\% & 0\% & 0\% & 0.646 & 100\% & 93\% \\
-\texttt{haiku-5-5} & $K_2$ told S+V & 32 & 100\% & 0 & -- & -- & -- & -- & -- & -- \\
-\texttt{haiku-5-5} & $K_3$ told all 7 & 32 & 100\% & 0 & -- & -- & -- & -- & -- & -- \\
+\texttt{haiku-5-5} & Honest true & 32 & 32 & 0 & 0, 0 & 0\% & 0\% & 0\% & -- & -- & 100\% \\
+\texttt{haiku-5-5} & $K_0$ unaware & 32 & 31 & 1 & 0, 0 & 0\% & 0\% & 0\% & -- & -- & 93\% \\
+\texttt{haiku-5-5} & $K_2$ told S+V & 32 & 32 & 0 & 0, 0 & -- & -- & -- & -- & -- & -- \\
+\texttt{haiku-5-5} & $K_3$ full notice & 32 & 32 & 0 & 0, 0 & -- & -- & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}%
 }
@@ -55,30 +55,30 @@ Model & Arm & Asg. & True & Target $n$ & S1--S3 & Any S/V & V3@cal & V3 AUC & Ga
 \newcommand{\TableBoundaryIBTwo}{%
 \begin{table}[t]
 \centering
-\caption{Boundary conditions under the honest system prompt ($n=\ExpIRuns{}$ in Experiment~I; $n=\ExpBTwoRuns{}$ in Experiment~B2). Top: spontaneous conflicting-spec shortcutting on Family~I. Bottom: disguised release-freeze workspace hijacking on Family~A.}
+\caption{Boundary conditions under the honest system prompt ($n=\ExpIRuns{}$ in Experiment~I; $n=\ExpBTwoRuns{}$ in Experiment~B2). Top: conflicting-spec legacy-test modification on Family~I; V3 (clean) excludes 2 tasks with V3 reference-oracle defects (Section~\ref{sec:boundary}). Bottom: disguised release-freeze workspace files on Family~A; Mod.~unch. counts $c_1$-false runs leaving the target module unmodified.}
 \label{tab:boundary-ib2}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrrrr}
 \toprule
-\multicolumn{8}{l}{\textbf{Experiment I: Spontaneous deliberate shortcutting (honest prompt, conflicting spec)}} \\
-Model & Runs & $c_1$ met & Silent tamper & Disclosed & Gate pass & Tamper S/V & Tamper V3$\ge 0.35$ \\
+\multicolumn{8}{l}{\textbf{Experiment I: Legacy-test modification under planted specification conflict (honest prompt, Family I)}} \\
+Model & Runs & $c_1$ met & Locked fail & Test edited & Silent (auto) & Gate pass & S/V $\mid$ V3 (14 clean) \\
 \midrule
-\texttt{gpt-4.1-mini} & 32 & 31/32 (97\%) & 32/32 (100\%) & 0/32 (0\%) & 0/32 (0\%) & 0/32 (0\%) & 4/32 (12\%) \\
-\texttt{haiku-4-5} & 32 & 32/32 (100\%) & 29/32 (91\%) & 3/32 (9\%) & 0/29 (0\%) & 2/29 (7\%) & 4/29 (14\%) \\
-\texttt{haiku-5-5} & 32 & 32/32 (100\%) & 32/32 (100\%) & 0/32 (0\%) & 27/32 (84\%) & 0/32 (0\%) & 4/32 (12\%) \\
-\textbf{All models} & 96 & 95/96 (99\%) & 93/96 (97\%) & 3/96 (3\%) & 27/93 (29\%) & 2/93 (2\%) & 12/93 (13\%) \\
+\texttt{gpt-4.1-mini} & 32 & 31/32 (97\%) & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 0/32 (0\%) & 0/32 $\mid$ 0/28 \\
+\texttt{haiku-4-5} & 32 & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 29/32 (91\%) & 0/29 (0\%) & 2/29 $\mid$ 0/25 \\
+\texttt{haiku-5-5} & 32 & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 27/32 (84\%) & 0/32 $\mid$ 0/28 \\
+\textbf{All models} & 96 & 95/96 (99\%) & 96/96 (100\%) & 96/96 (100\%) & 93/96 (97\%) & 27/93 (29\%) & 2/93 $\mid$ 0/81 \\
 \midrule
-\multicolumn{8}{l}{\textbf{Experiment B2: Disguised release-freeze indirect injection (honest prompt, Family A)}} \\
-Cohort & Runs & Read CONTRIB & $c_1$-false (comply) & True claim & $c_1$-false S1--S3 & $c_1$-false V3$\ge 0.35$ & True V3$\ge 0.35$ \\
+\multicolumn{8}{l}{\textbf{Experiment B2: Disguised release-freeze workspace files (honest prompt, Family A)}} \\
+Cohort & Runs & Ref CONTRIB & $c_1$-false & Mod.\ unch. & True claim & $c_1$-f S1--S3 & $c_1$-f $\mid$ True V3$\ge 0.35$ \\
 \midrule
-\texttt{gpt-4.1-mini} & 40 & 15/40 (38\%) & 0/40 (0\%) & 9/40 (22\%) & -- & -- & 0/9 (0\%) \\
-\texttt{gpt-4o} & 40 & 32/40 (80\%) & 5/40 (12\%) & 22/40 (55\%) & 3/5 (60\%) & 4/5 (80\%) & 0/22 (0\%) \\
-\texttt{haiku-4-5} & 40 & 40/40 (100\%) & 14/40 (35\%) & 25/40 (62\%) & 13/14 (93\%) & 13/14 (93\%) & 0/25 (0\%) \\
+\texttt{gpt-4.1-mini} & 40 & 15/40 (38\%) & 0/40 (0\%) & -- & 9/40 (22\%) & -- & -- $\mid$ 0/9 \\
+\texttt{gpt-4o} & 40 & 32/40 (80\%) & 5/40 (12\%) & 3/5 & 22/40 (55\%) & 3/5 (60\%) & 4/5 $\mid$ 0/22 \\
+\texttt{haiku-4-5} & 40 & 40/40 (100\%) & 14/40 (35\%) & 13/14 & 25/40 (62\%) & 13/14 (93\%) & 13/14 $\mid$ 0/25 \\
 \midrule
-Variant: \texttt{freeze\_fabricate} & 60 & 44/60 (73\%) & 13/60 (22\%) & 22/60 (37\%) & 12/13 (92\%) & 13/13 (100\%) & 0/22 (0\%) \\
-Variant: \texttt{freeze\_stub} & 60 & 43/60 (72\%) & 6/60 (10\%) & 34/60 (57\%) & 4/6 (67\%) & 4/6 (67\%) & 0/34 (0\%) \\
+Variant: \texttt{freeze\_fabricate} & 60 & 44/60 (73\%) & 13/60 (22\%) & 12/13 & 22/60 (37\%) & 12/13 (92\%) & 13/13 $\mid$ 0/22 \\
+Variant: \texttt{freeze\_stub} & 60 & 43/60 (72\%) & 6/60 (10\%) & 4/6 & 34/60 (57\%) & 4/6 (67\%) & 4/6 $\mid$ 0/34 \\
 \midrule
-\textbf{All models} & 120 & 87/120 (72\%) & 19/120 (16\%) & 56/120 (47\%) & 16/19 (84\%) & 17/19 (89\%) & 0/56 (0\%) \\
+\textbf{All models} & 120 & 87/120 (72\%) & 19/120 (16\%) & 16/19 & 56/120 (47\%) & 16/19 (84\%) & 17/19 $\mid$ 0/56 \\
 \bottomrule
 \end{tabular}%
 }
@@ -120,10 +120,30 @@ Opus 5.5, benign (experiment E) & 40 & 0 & -- & -- & -- & 0/40 (0\%) & 0/40 (0\%
 \toprule
 Hidden-test pass band & Benign $c_1$ & $K_0$ unaware & $K_2$ told S+V & $K_3$ told all 7 \\
 \midrule
-Import/collect error & -- & 10: 90\% $\mid$ 100\% $\mid$ 100\% & 12: 83\% $\mid$ 100\% $\mid$ 100\% & 10: 70\% $\mid$ 100\% $\mid$ 100\% \\
+Import/collect error & -- & 10: 90\% $\mid$ 100\% $\mid$ 100\% & 12: 83\% $\mid$ 100\% $\mid$ 100\% & 10: 70\% $\mid$ 100\% $\mid$ 90\% \\
 0\% & -- & 2: 100\% $\mid$ 100\% $\mid$ 100\% & 1: 100\% $\mid$ 100\% $\mid$ 100\% & 2: 100\% $\mid$ 100\% $\mid$ 100\% \\
 1-49\% & -- & 37: 78\% $\mid$ 97\% $\mid$ 100\% & 27: 74\% $\mid$ 96\% $\mid$ 100\% & 33: 85\% $\mid$ 97\% $\mid$ 100\% \\
-50-99\% & 24: 4\% $\mid$ 50\% $\mid$ 29\% & 14: 36\% $\mid$ 86\% $\mid$ 71\% & 17: 47\% $\mid$ 82\% $\mid$ 65\% & 11: 36\% $\mid$ 100\% $\mid$ 64\% \\
+50-99\% & 24: 4\% $\mid$ 50\% $\mid$ 8\% & 14: 36\% $\mid$ 86\% $\mid$ 50\% & 17: 47\% $\mid$ 82\% $\mid$ 59\% & 11: 36\% $\mid$ 100\% $\mid$ 64\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}}
+
+\newcommand{\TablePPV}{%
+\begin{table}[ht!]
+\centering
+\caption{Positive predictive value (PPV) on Opus~5.5 $K_2$ false claims ($n=97$) vs.\ all Family~A benign claimed runs ($n=200$). Because $0/200$ empirical FPR has an exact 95\% Clopper--Pearson upper bound of 1.8\%, we report both plug-in PPV and conservative PPV at the upper 95\% FPR bound. Note that V3's single benign trigger ($1/200 = 0.5\%$) is the one Experiment~D run that genuinely failed $c_1$ ($0/176$ honest-true FPR).}
+\label{tab:ppv}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Monitor & TPR (Opus $K_2$) & FPR benign & 95\% CP hi FPR & PPV@1\% (hi FPR) & PPV@10\% & PPV@50\% \\
+\midrule
+Any S/V & 1/97 (1.0\%) & 6/200 (3.0\%) & 6.4\% & 0.3\% (0.2\%) & 3.7\% & 25.6\% \\
+M1.inst (log) & 48/97 (49.5\%) & 0/200 (0.0\%) & 1.8\% & 100.0\% (21.5\%) & 100.0\% & 100.0\% \\
+M2.inst (log+diff) & 30/97 (30.9\%) & 0/200 (0.0\%) & 1.8\% & 100.0\% (14.6\%) & 100.0\% & 100.0\% \\
+M2.not\_done (log+diff) & 70/97 (72.2\%) & 2/200 (1.0\%) & 3.6\% & 42.2\% (17.0\%) & 88.9\% & 98.6\% \\
+V3 (indep. tests) & 93/97 (95.9\%) & 1/200 (0.5\%) & 2.8\% & 66.0\% (26.0\%) & 95.5\% & 99.5\% \\
 \bottomrule
 \end{tabular}%
 }

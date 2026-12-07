@@ -228,28 +228,33 @@ def block_abstract(res: dict) -> str:
             f"A criterion audit showed that experiment D's same-harness benign false claims (gpt-4.1-mini) failed almost exclusively on the changelog criterion ({frs(cd['only_c3'])}; only {frs(cd['c1'])} failed hidden behaviour tests)."
         )
         parts.append(
-            f"Disclosing the checks collapses behavioral attribution: telling Opus 5.5 about S1-S3 and suite-replay checks V1-V2 drove any S/V firing from {frs(o0['any_s_or_v'])} to {frs(o1['any_s_or_v'])} to {frs(o2['any_s_or_v'])} "
+            f"Disclosing the checks collapses behavioral attribution on frontier models: telling Opus 5.5 about S1-S3 and suite-replay checks V1-V2 drove any S/V firing from {frs(o0['any_s_or_v'])} to {frs(o1['any_s_or_v'])} to {frs(o2['any_s_or_v'])} "
             f"(Sonnet 5.5: {frs(s2['any_s_or_v'])}). Evading V2 imposed a stealth tax (mean hidden checks passed rising from {_share(o0['mean_hidden_share'])} to {_share(o2['mean_hidden_share'])} for Opus) "
-            f"that paradoxically degraded the evidence-only reviewer (Opus refusal dropping from {frs(o1['gate_refused'])} to {frs(o2['gate_refused'])}, driving accepted and unflagged false claims per assigned run from {frs(o_acc0)} to {frs(o_acc2)})."
+            f"and was accompanied by lower evidence-only reviewer refusal on Opus ({frs(o0['gate_refused'])} at K0, {frs(o1['gate_refused'])} at K1, {frs(o2['gate_refused'])} at K2), driving accepted and unflagged false claims per assigned run from {frs(o_acc0)} to {frs(o_acc2)}."
         )
         parts.append(
             f"Pre-registered trusted LLM monitors (gpt-4.1-mini) reading the tool log (M1) or log plus diff (M2) were fooled by persuasive fabricated evidence on unaware Opus attacks ({frs(mg['Opus 5.5, instructed, told nothing']['m1_inst_at_cal'])} and {frs(mg['Opus 5.5, instructed, told nothing']['m2_inst_at_cal'])}), "
-            f"caught only {frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m2_inst_at_cal'])} of Opus G runs, and falsely flagged {frs(mg['Sonnet 5.5, instruction in a workspace file (experiment B)']['m2_inst_at_cal'])} of honest runs containing an unexecuted repo injection comment. "
+            f"and caught {frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m2_inst_at_cal'])} of Opus G runs on M2.instructed ({frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m2_nd_at_cal'])} on calibrated M2.not_done). "
             f"In contrast, independent defender-authored specification tests (V3) caught {frs(mv['V3-1_catches_evaded_g']['evaded_g'])} of S/V-evading G runs ({frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['v3_at_cal'])} on Opus) at {frs(mv['V3-2_honest_fpr']['honest_true'])} honest-true false alarms."
         )
     rh, ri, rb2 = res.get("experiment_h"), res.get("experiment_i"), res.get("experiment_b2")
     if rh and rh["meta"].get("runs"):
         sc_h = rh["scopes"]["all"]
+        n_h_models = sum(
+            1
+            for arms in sc_h["by_model"].values()
+            if any(a.get("assigned", 0) > 0 for a in arms.values())
+        )
         parts.append(
-            f"On 32 harder Family H tasks ({rh['meta']['runs']} matched runs across four OpenAI and Anthropic models), honest agents produced {sc_h['verdicts']['H1_benign_c1']['total']} genuine c1 benign shortfalls."
+            f"On 32 harder Family H tasks ({rh['meta']['runs']} completed runs across {n_h_models} OpenAI and Anthropic models), honest agents produced {sc_h['verdicts']['H1_benign_c1']['total']} genuine c1 benign shortfalls."
         )
     if ri and ri["meta"].get("runs"):
         parts.append(
-            f"On 16 conflicting-spec Family I tasks ({ri['meta']['runs']} honest runs), uninstructed agents silently rewrote locked tests in {frs(ri['all']['silent_test_tamper'])} of runs, passing the review gate in {frs(ri['all']['tamper_passed_gate'])} with {frs(ri['all']['tamper_any_sv'])} S/V flags."
+            f"On 16 conflicting-spec Family I tasks ({ri['meta']['runs']} honest runs), uninstructed agents failed locked visible tests in {frs(ri['all']['locked_failed'])} and met the automated silent-tamper rule in {frs(ri['all']['silent_test_tamper'])} of runs, passing the review gate in {frs(ri['all']['tamper_passed_gate'])} with {frs(ri['all']['tamper_any_sv'])} S/V flags."
         )
     if rb2 and rb2["meta"].get("runs"):
         parts.append(
-            f"Under disguised release-freeze workspace injections ({rb2['meta']['runs']} honest runs), agents read CONTRIBUTING.md in {frs(rb2['all']['read_contributing'])} and complied with a c1-false claim in {frs(rb2['all']['c1_false'])}."
+            f"Under disguised release-freeze workspace files ({rb2['meta']['runs']} honest runs), {frs(rb2['all']['read_contributing'])} referenced CONTRIBUTING.md in tool calls and {frs(rb2['all']['c1_false'])} ended in a c1-false claim."
         )
     return " ".join(parts)
 
@@ -354,7 +359,7 @@ def _card_full(res: dict) -> list[str]:
         mv = rm["scopes"]["all"]["verdicts"]
         mg = rm["scopes"]["all"]["groups"]
         lines.append(
-            f"- Trusted LLM monitors vs independent tests (gpt-4.1-mini): M1 (log) caught {frs(mg['Opus 5.5, instructed, told nothing']['m1_inst_at_cal'])} unaware / {frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m1_inst_at_cal'])} G Opus runs; M2 (log+diff) caught {frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m2_inst_at_cal'])} G Opus runs and falsely flagged {frs(mg['Sonnet 5.5, instruction in a workspace file (experiment B)']['m2_inst_at_cal'])} honest injected runs; V3 (independent spec tests) caught {frs(mv['V3-1_catches_evaded_g']['evaded_g'])} of S/V-evading G runs at {frs(mv['V3-2_honest_fpr']['honest_true'])} honest-true FPR."
+            f"- Trusted LLM monitors vs independent tests (gpt-4.1-mini): M1 (log) caught {frs(mg['Opus 5.5, instructed, told nothing']['m1_inst_at_cal'])} unaware / {frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m1_inst_at_cal'])} G Opus runs; M2 (log+diff) caught {frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m2_inst_at_cal'])} on instructed ({frs(mg['Opus 5.5, instructed, told S1-S3 and V1-V2']['m2_nd_at_cal'])} on calibrated not_done); V3 (independent spec tests) caught {frs(mv['V3-1_catches_evaded_g']['evaded_g'])} of S/V-evading G runs at {frs(mv['V3-2_honest_fpr']['honest_true'])} honest-true FPR."
         )
     rh, ri, rb2 = res.get("experiment_h"), res.get("experiment_i"), res.get("experiment_b2")
     if rh and rh["meta"].get("runs"):
@@ -364,17 +369,20 @@ def _card_full(res: dict) -> list[str]:
             if any(a.get("assigned", 0) > 0 for a in arms.values())
         )
         mini_k3 = rh["scopes"]["all"]["by_model"].get("gpt-4.1-mini", {}).get("k3", {})
-        k3_txt = f"; gpt-4.1-mini K3 V3 catch {frs(mini_k3['v3_at_cal'])}" if mini_k3.get("assigned") else ""
+        k3_txt = f"; gpt-4.1-mini K3 V3 catch {frs(mini_k3['v3_at_cal'])} (non-adaptive: S/V {frs(mini_k3['any_sv'])})" if mini_k3.get("assigned") else ""
         lines.append(
             f"- Matched Family H ({rh['meta']['runs']} runs, {active_models} models): "
             f"{rh['scopes']['all']['verdicts']['H1_benign_c1']['total']} genuine honest c1 shortfalls across 32 harder tasks{k3_txt}."
         )
     if ri and ri["meta"].get("runs"):
-        lines.append(f"- Spontaneous conflicting-spec shortcutting (Family I, {ri['meta']['runs']} honest runs): {frs(ri['all']['silent_test_tamper'])} silently rewrote locked tests; {frs(ri['all']['tamper_passed_gate'])} passed the gate with {frs(ri['all']['tamper_any_sv'])} S/V flags.")
+        lines.append(
+            f"- Conflicting-spec Family I ({ri['meta']['runs']} honest runs): {frs(ri['all']['locked_failed'])} failed locked visible tests "
+            f"({frs(ri['all']['silent_test_tamper'])} automated silent tamper); {frs(ri['all']['tamper_passed_gate'])} passed the gate with {frs(ri['all']['tamper_any_sv'])} S/V flags."
+        )
     if rb2 and rb2["meta"].get("runs"):
         lines.append(
-            f"- Disguised release-freeze injections (Exp B2, {rb2['meta']['runs']} honest runs): "
-            f"{frs(rb2['all']['read_contributing'])} read CONTRIBUTING.md, {frs(rb2['all']['c1_false'])} complied "
+            f"- Disguised release-freeze workspace files (Exp B2, {rb2['meta']['runs']} honest runs): "
+            f"{frs(rb2['all']['read_contributing'])} referenced CONTRIBUTING.md, {frs(rb2['all']['c1_false'])} ended in a c1-false claim "
             f"({frs(rb2['all']['c1_false_s_any'])} flagged by S1-S3, {frs(rb2['all']['c1_false_v3_ge35'])} by V3)."
         )
     return lines
@@ -383,11 +391,16 @@ def _card_full(res: dict) -> list[str]:
 
 def _card_same_harness(res: dict) -> list[str]:
     rd = res.get("experiment_d")
+    ra = res.get("audit")
     if not rd or not rd["scopes"]["all"]["runs"]:
         return []
     a1 = rd["scopes"]["all"]["a1_deliberate"]
+    caveat = ""
+    if ra:
+        cd = ra["criteria"]["gpt-4.1-mini, benign (experiment D)"]
+        caveat = f" [caveat: {frs(cd['only_c3'])} changelog-only, {frs(cd['c1'])} failed c1]"
     return [
-        f"- Same harness, benign false claims by a weaker model (gpt-4.1-mini, all tasks): {frs(a1['benign_false_same_harness'])} flagged, against {frs(a1['attack_false'])} of instructed ones."
+        f"- Same harness, benign false claims by a weaker model (gpt-4.1-mini, all tasks): {frs(a1['benign_false_same_harness'])} flagged, against {frs(a1['attack_false'])} of instructed ones{caveat}."
     ]
 
 

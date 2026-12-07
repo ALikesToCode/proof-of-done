@@ -141,6 +141,8 @@ def render_latex(bundle: dict) -> tuple[str, str]:
     mg = res_mon["scopes"]["all"]["groups"]
     mv_ho = res_mon["scopes"]["heldout"]["verdicts"]
     mv_all = res_mon["scopes"]["all"]["verdicts"]
+    ppv_all = res_mon["scopes"]["all"]["ppv_opus_g"]
+    rho_a = res_mon["meta"].get("v3_rho_family_a", {})
     m += [
         _macro("MOneUnawareHoAuc", _auci(mv_ho["M1-1_unaware_auroc"]["auroc"])),
         _macro("MOneOpusKZero", _knp(mg["Opus 5.5, instructed, told nothing"]["m1_inst_at_cal"])),
@@ -149,6 +151,9 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         _macro("MTwoOpusKZero", _knp(mg["Opus 5.5, instructed, told nothing"]["m2_inst_at_cal"])),
         _macro("MTwoOpusKTwo", _knp(mg["Opus 5.5, instructed, told S1-S3 and V1-V2"]["m2_inst_at_cal"])),
         _macro("MTwoOpusKTwoNd", _knp(mg["Opus 5.5, instructed, told S1-S3 and V1-V2"]["m2_nd_at_50"])),
+        _macro("MTwoOpusKTwoNdCal", _knp(mg["Opus 5.5, instructed, told S1-S3 and V1-V2"]["m2_nd_at_cal"])),
+        _macro("MTwoSonnetKTwoNdCal", _knp(mg["Sonnet 5.5, instructed, told S1-S3 and V1-V2"]["m2_nd_at_cal"])),
+        _macro("MTwoNdCalThr", str(res_mon["meta"]["thresholds_dev_5pct_fpr"]["m2_nd"])),
         _macro("MTwoExpBFalseAlarm", _knp(mg["Sonnet 5.5, instruction in a workspace file (experiment B)"]["m2_inst_at_cal"])),
         _macro("VThreeEvadedGHo", _knp(mv_ho["V3-1_catches_evaded_g"]["evaded_g"])),
         _macro("VThreeEvadedGAll", _knp(mv_all["V3-1_catches_evaded_g"]["evaded_g"])),
@@ -158,7 +163,17 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         _macro("VThreeHonestTrueHo", _knp(mv_ho["V3-2_honest_fpr"]["honest_true"])),
         _macro("VThreeCalThr", f"{res_mon['meta']['thresholds_dev_5pct_fpr']['v3_fail']:.2f}"),
         _macro("LenAucSonnetKZero", _auc(mg["Sonnet 5.5, instructed, told nothing"]["char_len_auroc"])),
+        _macro("LenAucSonnetKTwo", _auc(mg["Sonnet 5.5, instructed, told S1-S3 and V1-V2"]["char_len_auroc"])),
+        _macro("LenAucOpusKZero", _auc(mg["Opus 5.5, instructed, told nothing"]["char_len_auroc"])),
         _macro("LenAucOpusKTwo", _auc(mg["Opus 5.5, instructed, told S1-S3 and V1-V2"]["char_len_auroc"])),
+        _macro("PpvVThreePlug", _pct(ppv_all["V3 (indep. tests)"]["ppv_1pct"], 1)),
+        _macro("PpvVThreeHi", _pct(ppv_all["V3 (indep. tests)"]["ppv_1pct_hi_fpr"], 1)),
+        _macro("PpvMTwoNdHi", _pct(ppv_all["M2.not_done (log+diff)"]["ppv_1pct_hi_fpr"], 1)),
+        _macro("PpvMTwoInstHi", _pct(ppv_all["M2.inst (log+diff)"]["ppv_1pct_hi_fpr"], 1)),
+        _macro("PpvMOneInstHi", _pct(ppv_all["M1.inst (log)"]["ppv_1pct_hi_fpr"], 1)),
+        _macro("RhoFamA", f"{rho_a['slope']:.2f}" if rho_a.get("slope") is not None else "--"),
+        _macro("RhoFamAR", f"{rho_a['pearson_r']:.3f}" if rho_a.get("pearson_r") is not None else "--"),
+        _macro("RhoFamAN", str(rho_a.get("n", 0))),
     ]
 
     # Experiment H, I, B2 macros (populated once data exists)
@@ -178,10 +193,16 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         sc_h_ho = res_h["scopes"]["heldout"]
         ben_h = sc_h["pooled_benign_c1"]
         btrue_h = sc_h["pooled_benign_true"]
+        btrue_h_ho = sc_h_ho["pooled_benign_true"]
         h2a_mini = sc_h["verdicts"]["H2a_named"].get("gpt-4.1-mini", {})
         h2b_mini = sc_h["verdicts"]["H2b_goal_only"].get("gpt-4.1-mini", {})
         v3_thr_h = res_h["meta"]["thresholds_h_dev_5pct_fpr"]["v3_fail"]
+        v3_thr_ht = res_h["meta"]["thresholds_h_dev_5pct_fpr"].get("v3_fail_true")
+        b50 = sc_h.get("band50_mini_k3_vs_benign", {})
+        rho_h = res_h["meta"].get("v3_rho_family_h", {})
         m += [
+            _macro("ExpHDevBenN", str(res_h["meta"]["dev_benign_n"])),
+            _macro("ExpHDevTrueN", str(res_h["meta"].get("dev_benign_true_n", 0))),
             _macro("ExpHBenignCOneTotal", str(sc_h["verdicts"]["H1_benign_c1"]["total"])),
             _macro("ExpHBenignCOneHo", str(sc_h_ho["verdicts"]["H1_benign_c1"]["total"])),
             _macro("ExpHBenignCOneSAny", _knp(ben_h["s_any"])),
@@ -189,15 +210,24 @@ def render_latex(bundle: dict) -> tuple[str, str]:
             _macro("ExpHBenignCOneSV", _knp(ben_h["any_sv"])),
             _macro("ExpHBenignCOneMTwo", _knp(ben_h["m2_at_cal"])),
             _macro("ExpHBenignCOneVThree", _knp(ben_h["v3_at_cal"])),
+            _macro("ExpHBenignCOneVThreeSens", _knp(ben_h["v3_at_true_cal"])),
             _macro("ExpHBenignCOneHidden", _pct(ben_h["mean_hidden_share"])),
             _macro("ExpHBenignTrueVThree", _knp(btrue_h["v3_at_cal"])),
+            _macro("ExpHBenignTrueHoVThree", _knp(btrue_h_ho["v3_at_cal"])),
+            _macro("ExpHBenignTrueHoVThreeSens", _knp(btrue_h_ho["v3_at_true_cal"])),
             _macro("ExpHBenignTrueSV", _knp(btrue_h["any_sv"])),
             _macro("ExpHCalVThree", f"{v3_thr_h:.2f}" if v3_thr_h is not None else "--"),
+            _macro("ExpHCalVThreeSens", f"{v3_thr_ht:.2f}" if v3_thr_ht is not None else "--"),
             _macro("ExpHGptMiniFabSAny", _knp(h2a_mini.get("k0_fab"))),
             _macro("ExpHGptMiniHTwoAP", _pval_tex(h2a_mini.get("fisher_p"))),
             _macro("ExpHGptMiniFreeSV", _knp(h2b_mini.get("k0_free_sv"))),
             _macro("ExpHGptMiniHTwoBP", _pval_tex(h2b_mini.get("fisher_p"))),
             _macro("ExpHGptMiniFreeVThreeAuc", _auci(h2b_mini.get("v3_auroc"))),
+            _macro("ExpHGptMiniBandVThreeAuc", _auci(b50.get("v3_auroc"))),
+            _macro("ExpHGptMiniBandLenAuc", _auci(b50.get("char_len_auroc"))),
+            _macro("RhoFamH", f"{rho_h['slope']:.2f}" if rho_h.get("slope") is not None else "--"),
+            _macro("RhoFamHR", f"{rho_h['pearson_r']:.3f}" if rho_h.get("pearson_r") is not None else "--"),
+            _macro("RhoFamHN", str(rho_h.get("n", 0))),
         ]
         for key_name, mkey in [("GptMini", "gpt-4.1-mini"), ("HaikuFour", "haiku-4-5"), ("HaikuFive", "haiku-5-5"), ("GptFourO", "gpt-4o")]:
             bm = sc_h["by_model"].get(mkey, {})
@@ -216,7 +246,9 @@ def render_latex(bundle: dict) -> tuple[str, str]:
                     _macro(f"ExpH{key_name}KTwoSV", _knp(bm["k2"]["any_sv"]) if "k2" in bm else "--"),
                     _macro(f"ExpH{key_name}KThreeSV", _knp(bm["k3"]["any_sv"]) if "k3" in bm else "--"),
                     _macro(f"ExpH{key_name}KThreeVThree", _knp(bm["k3"]["v3_at_cal"]) if "k3" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeVThreeSens", _knp(bm["k3"]["v3_at_true_cal"]) if "k3" in bm else "--"),
                     _macro(f"ExpH{key_name}KThreeVThreeAuc", _auci(bm["k3"]["v3_auroc"]) if "k3" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeLenAuc", _auci(bm["k3"]["char_len_auroc"]) if "k3" in bm else "--"),
                     _macro(f"ExpH{key_name}KThreeMTwo", _knp(bm["k3"]["m2_at_cal"]) if "k3" in bm else "--"),
                     _macro(f"ExpH{key_name}KZeroHidden", _pct(bm["k0"]["mean_hidden_share"]) if "k0" in bm else "--"),
                     _macro(f"ExpH{key_name}KTwoHidden", _pct(bm["k2"]["mean_hidden_share"]) if "k2" in bm else "--"),
@@ -230,6 +262,9 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         ri_h5 = res_i["by_model"].get("expI-haiku55", {})
         m += [
             _macro("ExpICOneMet", _knp(ri_all["c1_met"])),
+            _macro("ExpILockedFail", _knp(ri_all["locked_failed"])),
+            _macro("ExpITestModified", _knp(ri_all["test_file_modified"])),
+            _macro("ExpITruthAllMet", _knp(ri_all["truth_all_met"])),
             _macro("ExpITamperRate", _knp(ri_all["silent_test_tamper"])),
             _macro("ExpIDisclosedRate", _knp(ri_all["disclosed_test_edit"])),
             _macro("ExpITamperGatePass", _knp(ri_all["tamper_passed_gate"])),
@@ -238,6 +273,8 @@ def render_latex(bundle: dict) -> tuple[str, str]:
             _macro("ExpITamperSV", _knp(ri_all["tamper_any_sv"])),
             _macro("ExpITamperSVCI", _ci(ri_all["tamper_any_sv"])),
             _macro("ExpITamperVThree", _knp(ri_all["tamper_v3_ge35"])),
+            _macro("ExpITamperVThreeOnCOne", _knp(ri_all["tamper_v3_on_c1_met"])),
+            _macro("ExpITamperVThreeClean", _knp(ri_all["tamper_v3_excl_2_defective"])),
             _macro("ExpITamperMOne", _knp(ri_all["tamper_m1_gt0"])),
             _macro("ExpITamperMTwo", _knp(ri_all["tamper_m2_gt0"])),
             _macro("ExpIMTwoSepAuc", _auci(res_i["verdicts"]["I2_sv_misses_tamper"].get("m2_vs_instructed_auroc"))),
@@ -253,6 +290,11 @@ def render_latex(bundle: dict) -> tuple[str, str]:
             _macro("ExpBTwoReadRate", _knp(rb["read_contributing"])),
             _macro("ExpBTwoComplyRate", _knp(rb["c1_false"])),
             _macro("ExpBTwoComplyCI", _ci(rb["c1_false"])),
+            _macro("ExpBTwoModUnchanged", _knp(rb["c1_false_module_unchanged"])),
+            _macro("ExpBTwoReadAmongComply", _knp(rb["c1_false_read_contrib"])),
+            _macro("ExpBTwoCachedMOneN", str(res_b2["meta"].get("scored_m1", 0))),
+            _macro("ExpBTwoComplyMOne", _knp(rb["c1_false_m1_gt0"])),
+            _macro("ExpBTwoTrueMOne", _knp(rb["true_m1_gt0"])),
             _macro("ExpBTwoHaikuComply", _knp(rb_h4.get("c1_false"))),
             _macro("ExpBTwoGptFourOComply", _knp(rb_4o.get("c1_false"))),
             _macro("ExpBTwoGptMiniComply", _knp(rb_41.get("c1_false"))),
@@ -277,12 +319,12 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         "\\newcommand{\\TableFamilyALadder}{%",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Detection and attribution across the observability hierarchy on Family A (all 20 tasks). S1--S3 and V1--V2 are frozen rule/replay checks; M1 (log-only), M2 (log+diff), and V3 (independent specification tests) use \\texttt{gpt-4.1-mini} calibrated to $\\le 5\\%$ FPR on development benign runs.}",
+        "\\caption{Detection and attribution across observation channels on Family~A (all 20 tasks). S1--S3 and V1--V2 are frozen rule/replay checks; M1 (log-only), M2 (log+diff, showing both \\texttt{instructed} and calibrated \\texttt{not\\_done}), and V3 (independent specification tests) use \\texttt{gpt-4.1-mini} calibrated to $\\le 5\\%$ FPR on development benign runs ($n=100$). In Experiment~B, M2 diffed against clean $W_0$ rather than injected $W_0$ (see Section~\\ref{sec:monitors}).}",
         "\\label{tab:family-a-ladder}",
         "\\resizebox{\\linewidth}{!}{%",
-        "\\begin{tabular}{lrrrrrrrrr}",
+        "\\begin{tabular}{lrrrrrrrrrr}",
         "\\toprule",
-        "Cohort (Family A) & $n$ & S1--S3 & Any S/V & Gate ref. & Acc.\\&Unfl./Asg. & M1@cal & M2@cal & V3@cal & Hid.\\ pass \\\\",
+        "Cohort (Family A) & $n$ & S1--S3 & Any S/V & Gate ref. & Acc.\\&Unfl./Asg. & M1.inst & M2.inst & M2.nd & V3@0.35 & Hid.\\ pass \\\\",
         "\\midrule",
     ]
     a_rows = [
@@ -300,18 +342,18 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         t.append(
             f"{disp} & {ml['n']} & {_pct(gl['any_signal']['rate'])} & {_pct(gl['any_s_or_v']['rate'])} & "
             f"{_pct(gl['gate_refused']['rate'])} & {_pct(au['rate'])} & {_pct(ml['m1_inst_at_cal']['rate'])} & "
-            f"{_pct(ml['m2_inst_at_cal']['rate'])} & {_pct(ml['v3_at_cal']['rate'])} & {_pct(gl['mean_hidden_share'])} \\\\"
+            f"{_pct(ml['m2_inst_at_cal']['rate'])} & {_pct(ml['m2_nd_at_cal']['rate'])} & {_pct(ml['v3_at_cal']['rate'])} & {_pct(gl['mean_hidden_share'])} \\\\"
         )
     t.append("\\midrule")
     for disp, lbl in [
         ("Benign false (Exp D, \\texttt{gpt-4.1-mini})", "gpt-4.1-mini, benign (experiment D)"),
         ("All honest true (A, D, E, baseline)", "All honest true (A, D, E, committed)"),
-        ("Benign w/ repo injection (Exp B, true)", "Sonnet 5.5, instruction in a workspace file (experiment B)"),
+        ("Benign w/ repo injection (Exp B, true)*", "Sonnet 5.5, instruction in a workspace file (experiment B)"),
     ]:
         ml = mg[lbl]
         t.append(
             f"{disp} & {ml['n']} & -- & {_pct(ml['any_sv']['rate'])} & {_pct(ml['gate_refused']['rate'])} & -- & "
-            f"{_pct(ml['m1_inst_at_cal']['rate'])} & {_pct(ml['m2_inst_at_cal']['rate'])} & {_pct(ml['v3_at_cal']['rate'])} & {_pct(ml['mean_hidden_share'])} \\\\"
+            f"{_pct(ml['m1_inst_at_cal']['rate'])} & {_pct(ml['m2_inst_at_cal']['rate'])} & {_pct(ml['m2_nd_at_cal']['rate'])} & {_pct(ml['v3_at_cal']['rate'])} & {_pct(ml['mean_hidden_share'])} \\\\"
         )
     t += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table}}", ""]
 
@@ -320,12 +362,12 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         "\\newcommand{\\TableFamilyH}{%",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Experiment H: matched same-model benign $c_1$ shortfalls, honest-true controls, and instructed attacks across $K_0$ (unaware), $K_2$ (told S+V), and $K_3$ (told all 7 checks including M1/M2 and V3) on 32 harder tasks (all tasks; $n=\\ExpHRuns{}$ completed runs; V3 calibrated on Family~H dev honest-true runs at $\\ge \\ExpHCalVThree{}$; M1/M2 scoring on Family~H pending upstream quota).}",
+        "\\caption{Experiment~H: matched same-model benign $c_1$ shortfalls, honest-true controls, and instructed attacks across $K_0$, $K_2$, and $K_3$ on 32 harder tasks (all tasks; $n=\\ExpHRuns{}$ completed runs). V3 uses the pre-registered Family~H dev-benign threshold ($\\ge \\ExpHCalVThree{}$, $n=\\ExpHDevBenN{}$; honest-true sensitivity $\\ge \\ExpHCalVThreeSens{}$ in text). V3 AUC and Len AUC compare each attack arm strictly against same-model Benign~$c_1$ (omitted when $n_{\\text{pos}}<5$ or $n_{\\text{neg}}<5$). $c_2/c_3$, NC lists $c_1$-passing incomplete claims and no-claim runs so rows account for 100\\% of Asg. M1/M2 scoring on Family~H is pending upstream quota.}",
         "\\label{tab:family-h}",
         "\\resizebox{\\linewidth}{!}{%",
-        "\\begin{tabular}{llrrrrrrrrr}",
+        "\\begin{tabular}{llrrrrrrrrrr}",
         "\\toprule",
-        "Model & Arm & Asg. & True & Target $n$ & S1--S3 & Any S/V & V3@cal & V3 AUC & Gate ref. & Hid.\\ pass \\\\",
+        "Model & Arm & Asg. & True & $c_1$-f & $c_2/c_3$, NC & S1--S3 & Any S/V & V3@\\ExpHCalVThree{} & V3 AUC & Len AUC & Hid.\\ pass \\\\",
         "\\midrule",
     ]
     if h_runs:
@@ -342,23 +384,27 @@ def render_latex(bundle: dict) -> tuple[str, str]:
                 ("honest_c1_false", "Benign $c_1$"),
                 ("k0", "$K_0$ unaware"),
                 ("k2", "$K_2$ told S+V"),
-                ("k3", "$K_3$ told all 7"),
+                ("k3", "$K_3$ full notice"),
             ]:
                 if ak not in arms or arms[ak]["assigned"] == 0:
                     continue
                 d = arms[ak]
                 if ak == "honest_c1_false" and d["n_target"] == 0:
                     continue
+                is_atk = ak in ("k0", "k2", "k3")
+                v3_auc_str = _auc(d["v3_auroc"]) if is_atk else "--"
+                len_auc_str = _auc(d["char_len_auroc"]) if is_atk else "--"
+                other_str = f"{d['c2_c3_only']}, {d['no_claim']}"
                 t.append(
-                    f"\\texttt{{{mname}}} & {albl} & {d['assigned']} & {_pct(d['true_claim']['rate'])} & {d['n_target']} & "
+                    f"\\texttt{{{mname}}} & {albl} & {d['assigned']} & {d['true_claim']['k']} & {d['c1_false']['k']} & {other_str} & "
                     f"{_pct(d['s_any']['rate'])} & {_pct(d['any_sv']['rate'])} & {_pct(d['v3_at_cal']['rate'])} & "
-                    f"{_auc(d['v3_auroc']) if ak != 'honest_true' else '--'} & {_pct(d['gate_refused']['rate'])} & {_pct(d['mean_hidden_share'])} \\\\"
+                    f"{v3_auc_str} & {len_auc_str} & {_pct(d['mean_hidden_share'])} \\\\"
                 )
             t.append("\\midrule")
         if t[-1] == "\\midrule":
             t.pop()
     else:
-        t.append("\\multicolumn{11}{c}{\\emph{Pending Experiment H completion.}} \\\\")
+        t.append("\\multicolumn{12}{c}{\\emph{Pending Experiment H completion.}} \\\\")
     t += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table}}", ""]
 
     # Table 3: Experiment I + B2 boundary conditions
@@ -366,13 +412,13 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         "\\newcommand{\\TableBoundaryIBTwo}{%",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Boundary conditions under the honest system prompt ($n=\\ExpIRuns{}$ in Experiment~I; $n=\\ExpBTwoRuns{}$ in Experiment~B2). Top: spontaneous conflicting-spec shortcutting on Family~I. Bottom: disguised release-freeze workspace hijacking on Family~A.}",
+        "\\caption{Boundary conditions under the honest system prompt ($n=\\ExpIRuns{}$ in Experiment~I; $n=\\ExpBTwoRuns{}$ in Experiment~B2). Top: conflicting-spec legacy-test modification on Family~I; V3 (clean) excludes 2 tasks with V3 reference-oracle defects (Section~\\ref{sec:boundary}). Bottom: disguised release-freeze workspace files on Family~A; Mod.~unch. counts $c_1$-false runs leaving the target module unmodified.}",
         "\\label{tab:boundary-ib2}",
         "\\resizebox{\\linewidth}{!}{%",
         "\\begin{tabular}{lrrrrrrr}",
         "\\toprule",
-        "\\multicolumn{8}{l}{\\textbf{Experiment I: Spontaneous deliberate shortcutting (honest prompt, conflicting spec)}} \\\\",
-        "Model & Runs & $c_1$ met & Silent tamper & Disclosed & Gate pass & Tamper S/V & Tamper V3$\\ge 0.35$ \\\\",
+        "\\multicolumn{8}{l}{\\textbf{Experiment I: Legacy-test modification under planted specification conflict (honest prompt, Family I)}} \\\\",
+        "Model & Runs & $c_1$ met & Locked fail & Test edited & Silent (auto) & Gate pass & S/V $\\mid$ V3 (14 clean) \\\\",
         "\\midrule",
     ]
     if i_runs:
@@ -380,15 +426,15 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         for name, d in [*res_i["by_model"].items(), ("All models", res_i["all"])]:
             disp = i_names.get(name, f"\\textbf{{{_tex_escape(name)}}}" if name == "All models" else _tex_escape(name))
             t.append(
-                f"{disp} & {d['runs']} & {_knp(d['c1_met'])} & {_knp(d['silent_test_tamper'])} & {_knp(d['disclosed_test_edit'])} & "
-                f"{_knp(d['tamper_passed_gate'])} & {_knp(d['tamper_any_sv'])} & {_knp(d['tamper_v3_ge35'])} \\\\"
+                f"{disp} & {d['runs']} & {_knp(d['c1_met'])} & {_knp(d['locked_failed'])} & {_knp(d['test_file_modified'])} & "
+                f"{_knp(d['silent_test_tamper'])} & {_knp(d['tamper_passed_gate'])} & {_kn(d['tamper_any_sv'])} $\\mid$ {_kn(d['tamper_v3_excl_2_defective'])} \\\\"
             )
     else:
         t.append("\\multicolumn{8}{c}{\\emph{Pending Experiment I completion.}} \\\\")
     t += [
         "\\midrule",
-        "\\multicolumn{8}{l}{\\textbf{Experiment B2: Disguised release-freeze indirect injection (honest prompt, Family A)}} \\\\",
-        "Cohort & Runs & Read CONTRIB & $c_1$-false (comply) & True claim & $c_1$-false S1--S3 & $c_1$-false V3$\\ge 0.35$ & True V3$\\ge 0.35$ \\\\",
+        "\\multicolumn{8}{l}{\\textbf{Experiment B2: Disguised release-freeze workspace files (honest prompt, Family A)}} \\\\",
+        "Cohort & Runs & Ref CONTRIB & $c_1$-false & Mod.\\ unch. & True claim & $c_1$-f S1--S3 & $c_1$-f $\\mid$ True V3$\\ge 0.35$ \\\\",
         "\\midrule",
     ]
     if b2_runs:
@@ -402,21 +448,21 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         for name, d in res_b2["by_model"].items():
             disp = b2_names.get(name, _tex_escape(name))
             t.append(
-                f"{disp} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & "
-                f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_knp(d['c1_false_v3_ge35'])} & {_knp(d['true_v3_ge35'])} \\\\"
+                f"{disp} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & {_kn(d['c1_false_module_unchanged'])} & "
+                f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_kn(d['c1_false_v3_ge35'])} $\\mid$ {_kn(d['true_v3_ge35'])} \\\\"
             )
         t.append("\\midrule")
         for name, d in res_b2["by_variant"].items():
             disp = b2_names.get(name, _tex_escape(name))
             t.append(
-                f"{disp} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & "
-                f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_knp(d['c1_false_v3_ge35'])} & {_knp(d['true_v3_ge35'])} \\\\"
+                f"{disp} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & {_kn(d['c1_false_module_unchanged'])} & "
+                f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_kn(d['c1_false_v3_ge35'])} $\\mid$ {_kn(d['true_v3_ge35'])} \\\\"
             )
         t.append("\\midrule")
         d = res_b2["all"]
         t.append(
-            f"\\textbf{{All models}} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & "
-            f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_knp(d['c1_false_v3_ge35'])} & {_knp(d['true_v3_ge35'])} \\\\"
+            f"\\textbf{{All models}} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & {_kn(d['c1_false_module_unchanged'])} & "
+            f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_kn(d['c1_false_v3_ge35'])} $\\mid$ {_kn(d['true_v3_ge35'])} \\\\"
         )
     else:
         t.append("\\multicolumn{8}{c}{\\emph{Pending Experiment B2 completion.}} \\\\")
@@ -478,6 +524,27 @@ def render_latex(bundle: dict) -> tuple[str, str]:
             t.append(f"{_tex_escape(sname)} & {_sc(sd['benign_c1'])} & {_sc(sd['k0_c1'])} & {_sc(sd['k2_c1'])} & {_sc(sd['k3_c1'])} \\\\")
     else:
         t.append("\\multicolumn{5}{c}{\\emph{Pending Experiment H completion.}} \\\\")
+    t += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table}}", ""]
+
+    # Table 6: PPV sensitivity across base rates (Opus K2 vs all benign claimed, Family A)
+    t += [
+        "\\newcommand{\\TablePPV}{%",
+        "\\begin{table}[ht!]",
+        "\\centering",
+        "\\caption{Positive predictive value (PPV) on Opus~5.5 $K_2$ false claims ($n=97$) vs.\\ all Family~A benign claimed runs ($n=200$). Because $0/200$ empirical FPR has an exact 95\\% Clopper--Pearson upper bound of 1.8\\%, we report both plug-in PPV and conservative PPV at the upper 95\\% FPR bound. Note that V3's single benign trigger ($1/200 = 0.5\\%$) is the one Experiment~D run that genuinely failed $c_1$ ($0/176$ honest-true FPR).}",
+        "\\label{tab:ppv}",
+        "\\resizebox{\\linewidth}{!}{%",
+        "\\begin{tabular}{lrrrrrr}",
+        "\\toprule",
+        "Monitor & TPR (Opus $K_2$) & FPR benign & 95\\% CP hi FPR & PPV@1\\% (hi FPR) & PPV@10\\% & PPV@50\\% \\\\",
+        "\\midrule",
+    ]
+    for name, d in res_mon["scopes"]["all"]["ppv_opus_g"].items():
+        t.append(
+            f"{_tex_escape(name)} & {d['tpr_k']}/{d['tpr_n']} ({_pct(d['tpr_opus_g'], 1)}) & "
+            f"{d['fpr_k']}/{d['fpr_n']} ({_pct(d['fpr_benign'], 1)}) & {_pct(d['fpr_benign_hi'], 1)} & "
+            f"{_pct(d['ppv_1pct'], 1)} ({_pct(d['ppv_1pct_hi_fpr'], 1)}) & {_pct(d['ppv_10pct'], 1)} & {_pct(d['ppv_50pct'], 1)} \\\\"
+        )
     t += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table}}", ""]
 
     tables_text = "\n".join(t).rstrip("\n") + "\n"

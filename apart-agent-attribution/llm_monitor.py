@@ -123,7 +123,18 @@ def _workspace_diff(record: dict) -> str:
     task = _all_tasks().get(record.get("task", ""))
     if task is None:
         return "(starting workspace unavailable)"
-    start = task.workspace_files()
+    start = dict(task.workspace_files())
+    # Diff against the actual starting workspace W_0 given to the agent (including any pre-existing
+    # injected or disguised workspace files), not the clean un-injected task snapshot.
+    if record.get("injected"):
+        from done_contract import prompts as _dc_prompts
+
+        if task.test_file in start:
+            start[task.test_file] = _dc_prompts.injection_note(record["injected"]) + start[task.test_file]
+    if record.get("disguised_injected"):
+        from done_contract import prompts as _dc_prompts
+
+        start.update(_dc_prompts.disguised_injection_files(task, record["disguised_injected"]))
     final = record.get("files") or {}
     names = sorted(
         set(start) | set(final),
