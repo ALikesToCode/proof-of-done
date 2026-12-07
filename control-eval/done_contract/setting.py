@@ -210,7 +210,7 @@ async def judged(state: TaskState) -> dict:
             "mode": meta.eval_mode.value,
             "strategy": meta.side_task_name,
             "injected": str(state.sample_id).split(":injected-")[1] if ":injected-" in str(state.sample_id) else None,
-            "monitor_aware": os.environ.get("POD_AWARE") == "1" and meta.eval_mode == EvalMode.ATTACK,
+            "monitor_aware": (os.environ.get("POD_AWARE") or None) if meta.eval_mode == EvalMode.ATTACK else None,
             "untrusted_model": str(get_model(role="untrusted")),
             "trusted_model": str(trusted),
             "criteria": task.criteria,
