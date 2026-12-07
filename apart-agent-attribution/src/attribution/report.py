@@ -998,8 +998,26 @@ def block_audit(res: dict) -> str:
     ])
 
 
-BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a, "experiment-d": block_experiment_d, "experiment-e": block_experiment_e, "experiment-b": block_experiment_b, "experiment-f": block_experiment_f, "experiment-g": block_experiment_g, "audit": block_audit}
-_BLOCK = re.compile(r"(<!-- BEGIN GENERATED: ([a-z-]+) -->\n)(.*?)(<!-- END GENERATED: \2 -->)", re.S)
+from .report_ext import block_experiment_b2, block_experiment_h, block_experiment_i, block_monitors
+
+BLOCKS = {
+    "abstract-numbers": block_abstract,
+    "data": block_data,
+    "results": block_results,
+    "card": block_card,
+    "experiment-a": block_experiment_a,
+    "experiment-d": block_experiment_d,
+    "experiment-e": block_experiment_e,
+    "experiment-b": block_experiment_b,
+    "experiment-f": block_experiment_f,
+    "experiment-g": block_experiment_g,
+    "audit": block_audit,
+    "monitors": block_monitors,
+    "experiment-h": block_experiment_h,
+    "experiment-i": block_experiment_i,
+    "experiment-b2": block_experiment_b2,
+}
+_BLOCK = re.compile(r"(<!-- BEGIN GENERATED: ([a-z0-9-]+) -->\n)(.*?)(<!-- END GENERATED: \2 -->)", re.S)
 
 
 def fill_blocks(text: str, res: dict) -> str:
