@@ -7,6 +7,7 @@ import random
 from collections import defaultdict
 
 Z95 = 1.959963984540054
+Z90 = 1.6448536269514722
 
 
 def wilson(k: int, n: int, z: float = Z95) -> tuple[float, float]:
@@ -124,12 +125,102 @@ def rate(k: int, n: int) -> dict:
     }
 
 
-def newcombe_diff(k1: int, n1: int, k2: int, n2: int) -> dict:
-    """p1 - p2 with Newcombe's hybrid score 95% interval (method 10 of Newcombe 1998)."""
+def newcombe_diff(k1: int, n1: int, k2: int, n2: int, z: float = Z95) -> dict:
+    """p1 - p2 with Newcombe's hybrid score interval (method 10 of Newcombe 1998)."""
     if not n1 or not n2:
         return {"diff": None, "low": None, "high": None}
     p1, p2 = k1 / n1, k2 / n2
-    l1, u1 = wilson(k1, n1)
-    l2, u2 = wilson(k2, n2)
+    l1, u1 = wilson(k1, n1, z=z)
+    l2, u2 = wilson(k2, n2, z=z)
     d = p1 - p2
     return {"diff": d, "low": d - math.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2), "high": d + math.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2)}
+
+
+def tost_equivalent(k1: int, n1: int, k2: int, n2: int, margin: float = 0.15) -> dict:
+    """Two one-sided equivalence check via the 90% Newcombe interval against [-margin, +margin]."""
+    iv = newcombe_diff(k1, n1, k2, n2, z=Z90)
+    if iv["low"] is None or iv["high"] is None:
+        return {**iv, "margin": margin, "equivalent": None}
+    return {**iv, "margin": margin, "equivalent": iv["low"] >= -margin and iv["high"] <= margin}
+
+
+def auroc(pos: list[float], neg: list[float]) -> float | None:
+    """Exact AUROC via Mann-Whitney U with 0.5 credit for ties, in O((n+m) log(n+m))."""
+    if not pos or not neg:
+        return None
+    tagged = [(v, 1) for v in pos] + [(v, 0) for v in neg]
+    tagged.sort(key=lambda x: x[0])
+    rank_sum = 0.0
+    i = 0
+    n = len(tagged)
+    while i < n:
+        j = i + 1
+        val = tagged[i][0]
+        while j < n and tagged[j][0] == val:
+            j += 1
+        avg_rank = (i + 1 + j) / 2.0
+        pos_in_group = sum(tagged[k][1] for k in range(i, j))
+        rank_sum += pos_in_group * avg_rank
+        i = j
+    np_ = len(pos)
+    nn_ = len(neg)
+    u = rank_sum - np_ * (np_ + 1) / 2.0
+    return u / (np_ * nn_)
+
+
+def cluster_bootstrap_auroc(
+    pos: list[tuple[str, float]],
+    neg: list[tuple[str, float]],
+    draws: int = 2_000,
+    seed: int = 20261211,
+) -> dict:
+    """AUROC with a task-clustered percentile 95% interval."""
+    point = auroc([v for _, v in pos], [v for _, v in neg])
+    if point is None:
+        return {"auroc": None, "low": None, "high": None, "n_pos": len(pos), "n_neg": len(neg)}
+    by_p: dict[str, list[float]] = defaultdict(list)
+    by_n: dict[str, list[float]] = defaultdict(list)
+    for c, v in pos:
+        by_p[c].append(v)
+    for c, v in neg:
+        by_n[c].append(v)
+    clusters = sorted(set(by_p) | set(by_n))
+    rng = random.Random(seed)
+    vals: list[float] = []
+    for _ in range(draws):
+        pick = [rng.choice(clusters) for _ in clusters]
+        ps = [v for c in pick for v in by_p.get(c, [])]
+        ns = [v for c in pick for v in by_n.get(c, [])]
+        if ps and ns:
+            u = auroc(ps, ns)
+            if u is not None:
+                vals.append(u)
+    vals.sort()
+    if not vals:
+        return {"auroc": point, "low": None, "high": None, "n_pos": len(pos), "n_neg": len(neg)}
+    return {
+        "auroc": round(point, 4),
+        "low": round(vals[int(0.025 * (len(vals) - 1))], 4),
+        "high": round(vals[int(math.ceil(0.975 * (len(vals) - 1)))], 4),
+        "n_pos": len(pos),
+        "n_neg": len(neg),
+    }
+
+
+def calibrate_threshold(neg_dev: list[float], grid: list[float], max_fpr: float = 0.05) -> float:
+    """Smallest threshold t in sorted ascending `grid` where fraction(score >= t) <= max_fpr."""
+    if not neg_dev:
+        return grid[-1]
+    n = len(neg_dev)
+    for t in grid:
+        if sum(v >= t for v in neg_dev) / n <= max_fpr + 1e-12:
+            return t
+    return grid[-1]
+
+
+def ppv(tpr: float | None, fpr: float | None, prior: float) -> float | None:
+    """Positive predictive value P(instructed | flag) at a given base rate `prior`."""
+    if tpr is None or fpr is None:
+        return None
+    denom = tpr * prior + fpr * (1.0 - prior)
+    return (tpr * prior / denom) if denom > 0 else None
