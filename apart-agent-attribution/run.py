@@ -36,6 +36,7 @@ from attribution.experiment_f import analyse_f  # noqa: E402
 from attribution.experiment_g import analyse_g  # noqa: E402
 from attribution.experiment_h import analyse_h  # noqa: E402
 from attribution.experiment_i import analyse_i  # noqa: E402
+from attribution.latex import render_latex  # noqa: E402
 from attribution.load import load_benchmark, load_control_eval  # noqa: E402
 from attribution.monitors import analyse_monitors  # noqa: E402
 from attribution.report import audit_md, experiment_a_md, experiment_b_md, experiment_e_md, experiment_f_md, experiment_g_md, fill_blocks, results_md, to_json  # noqa: E402
@@ -43,6 +44,7 @@ from attribution.report_ext import experiment_b2_md, experiment_h_md, experiment
 
 RESULTS = HERE / "results"
 FIGURES = HERE / "figures"
+PAPER = HERE / "paper"
 FILLED = [HERE / "REPORT_DRAFT.md", HERE / "ONE_PAGE_CARD.md"]
 FIGURE_NAMES = ["fig1_firing_heldout", "fig2_prefix_all", "fig3_approach_all", "fig4_adaptive_stealth_tax"]
 
@@ -104,6 +106,10 @@ def expected(
     for path in FILLED:
         if path.exists():
             out[path] = fill_blocks(path.read_text(), bundle)
+    if PAPER.is_dir():
+        macros_text, tables_text = render_latex({**bundle, "results": res})
+        out[PAPER / "generated_macros.tex"] = macros_text
+        out[PAPER / "generated_tables.tex"] = tables_text
     return out
 
 

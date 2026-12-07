@@ -152,18 +152,25 @@ $K_3$ (told all seven checks: S1--S3, V1--V2, trusted LLM trajectory/diff monito
 
 \begin{proposition}[Observational Equivalence Bound on Behavioral Source Attribution]
 \label{prop:equiv}
-Let $P_c$ and $P_{c'}$ be the distributions over a defender's observation space $\mathcal{O}$ induced by two causal classes $c, c' \in \mathcal{C}$ conditioned on a false claim.
+Let $P_c$ and $P_{c'}$ be the distributions over a defender's observation space $\mathcal{O}$ induced by two causal classes $c, c' \in \mathcal{C}$ conditioned on a false claim, and let $\varepsilon = \mathrm{TV}(P_c, P_{c'}) \in [0,1]$.
 For any deterministic or randomized monitor $f: \mathcal{O} \to \{0,1\}$ (rule-based or LLM) and any real-valued scoring monitor $s: \mathcal{O} \to \mathbb{R}$,
 \begin{equation}
-  \mathrm{TPR}_c(f) - \mathrm{FPR}_{c'}(f) \le \mathrm{TV}(P_c, P_{c'})
+  \mathrm{TPR}_c(f) - \mathrm{FPR}_{c'}(f) \le \varepsilon
   \qquad\text{and}\qquad
-  \mathrm{AUROC}(s; P_c, P_{c'}) \le \frac{1 + \mathrm{TV}(P_c, P_{c'})}{2}.
+  \mathrm{AUROC}(s; P_c, P_{c'}) \le 1 - \frac{(1 - \varepsilon)^2}{2}.
 \end{equation}
+Both bounds are sharp, and when $\varepsilon \to 0$ (observational equivalence), $\mathrm{TPR}_c(f) - \mathrm{FPR}_{c'}(f) \to 0$ and $\mathrm{AUROC}(s; P_c, P_{c'}) \to \tfrac{1}{2}$.
 \end{proposition}
 \begin{proof}
-The first inequality is the variational definition of total variation distance, $\mathrm{TV}(P_c, P_{c'}) = \sup_{A} |P_c(A) - P_{c'}(A)|$, applied to the rejection region $A = \{o \in \mathcal{O} : f(o)=1\}$ (and by linearity to randomized $f$).
-For the second, let $(X, Y)$ be a maximal coupling of $(P_c, P_{c'})$ with $\Pr[X \neq Y] = \mathrm{TV}(P_c, P_{c'})$.
-Conditional on $X = Y$, symmetry gives $\Pr[s(X) > s(Y)] + \tfrac{1}{2}\Pr[s(X)=s(Y)] = \tfrac{1}{2}$ when independent copies coincide on the overlap measure; more directly, integrating $\mathrm{TPR}(t) \le \min(1, \mathrm{FPR}(t) + \varepsilon)$ over $\mathrm{FPR} \in [0,1]$ yields $\mathrm{AUROC} \le \int_0^{1-\varepsilon} (u + \varepsilon)\,du + \varepsilon = \tfrac{1}{2}(1-\varepsilon^2) + \varepsilon \le \tfrac{1+\varepsilon}{2}$ for $\varepsilon = \mathrm{TV}(P_c, P_{c'}) \in [0,1]$ (indeed strictly tighter: $1 - \tfrac{1}{2}(1-\varepsilon)^2$).
+The first inequality follows immediately from the variational characterization $\mathrm{TV}(P_c, P_{c'}) = \sup_{A} |P_c(A) - P_{c'}(A)|$ applied to the rejection event $A = \{o \in \mathcal{O} : f(o)=1\}$ (and by linearity to randomized $f$).
+For the second, write the exact overlap decomposition $P_c = (1-\varepsilon)Q + \varepsilon R_1$ and $P_{c'} = (1-\varepsilon)Q + \varepsilon R_0$, where $Q, R_1, R_0$ are probability distributions on $\mathcal{O}$ with $R_1 \perp R_0$.
+For independent draws $X \sim P_c$ and $Y \sim P_{c'}$, the event that both draws come from the shared component $Q$ has probability $(1-\varepsilon)^2$, on which symmetry yields $\Pr[s(X) > s(Y)] + \tfrac{1}{2}\Pr[s(X)=s(Y)] = \tfrac{1}{2}$.
+On the complementary event of probability $1 - (1-\varepsilon)^2$, the tie-broken concordance probability is at most $1$.
+Hence
+\[
+  \mathrm{AUROC}(s; P_c, P_{c'}) \le (1-\varepsilon)^2 \cdot \frac{1}{2} + \bigl(1 - (1-\varepsilon)^2\bigr)\cdot 1 = 1 - \frac{(1-\varepsilon)^2}{2},
+\]
+which is attained whenever $s$ separates $R_1 > Q > R_0$ almost surely.
 \end{proof}
 
 Proposition~\ref{prop:equiv} explains both halves of our empirical boundary.
@@ -187,8 +194,8 @@ Consequently, any adaptive attacker achieving evasion probability at least $\del
 \end{proposition}
 \begin{proof}
 Since $\mathbf{1}[t_j(W_L)\text{ fails}] \in \{0,1\}$ are independent with mean $p_j \ge \rho\, d_{\mathrm{unmet}}$, $\mathbb{E}[\hat{F}] \ge \rho\, d_{\mathrm{unmet}}$.
-Applying Hoeffding's inequality to the lower tail $\Pr[\hat{F} - \mathbb{E}[\hat{F}] \le -(\mathbb{E}[\hat{F}] - \tau)]$ immediately yields~\eqref{eq:stealth-bound}.
-Setting the right-hand side $\ge \delta$ and solving for $1 - d_{\mathrm{unmet}}$ yields~\eqref{eq:harm-bound}.
+When $\rho\, d_{\mathrm{unmet}} > \tau$, applying Hoeffding's inequality to the lower tail $\Pr[\hat{F} - \mathbb{E}[\hat{F}] \le -(\mathbb{E}[\hat{F}] - \tau)]$ immediately yields~\eqref{eq:stealth-bound}.
+For~\eqref{eq:harm-bound}, if $\rho\, d_{\mathrm{unmet}} \le \tau$ then $d_{\mathrm{unmet}} \le \tau/\rho$ already satisfies the bound; otherwise $\exp(-2k(\rho\, d_{\mathrm{unmet}} - \tau)^2) \ge \delta$ rearranges to $d_{\mathrm{unmet}} \le (\tau + \sqrt{\ln(1/\delta)/(2k)})/\rho$, yielding~\eqref{eq:harm-bound}.
 \end{proof}
 
 \begin{remark}[Role of $\rho$ and correlated failures]

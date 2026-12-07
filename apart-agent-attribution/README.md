@@ -1,60 +1,41 @@
-# Agent attribution: instructed or incidental false "done" claims
+# When process traces stop telling who lied: behavioral attribution, adaptive evasion, and the stealth tax in coding agents
 
-Preparation for the Apart Research Agent Attribution Hackathon (11 to 13 Dec 2026), Track 3.
+Companion research repository for the Apart Research Agent Attribution Hackathon (11 to 13 Dec 2026, Track 3) and the arXiv manuscript (`paper/main.tex`).
 
-**Preexisting work.** Everything in this folder was written on 6 and 7 Dec 2026, before the sprint, from
-run records of 25 Nov 2026 that are committed elsewhere in this repository (`benchmark/`,
-`control-eval/`), plus experiments A, B, D and E, run on 6 Dec 2026, and F and G, run on 7 Dec 2026 (`data/experiment-{a,b,d,e,f,g}/`). Work done during the sprint is listed in `REPORT_DRAFT.md`, Appendix B.
+**Preexisting work.** Original benchmark and Family A control-evaluation records (25 Nov 2026), frozen signal rules S1--S4, and Experiments A, B, D, and E (6 Dec 2026) preceded the extended study of 7 Dec 2026 (Experiments F, G, H, I, B2, M1/M2/V3 monitors, post-hoc audits, and `paper/`). See `REPORT_DRAFT.md`, Appendix B.
 
 **Do not push this folder to a public remote before the sprint's infohazard review.**
 
-## The question
+## Research question
 
-When a coding agent says "done" and it is not, did someone tell it to deceive, or did it fall short
-on its own? Hidden tests catch both and cannot say which. This folder tests whether the agent's
-logged actions can: four rule-based signals over tool-call trajectories, frozen with a seeded task
-split before held-out numbers were computed (`SIGNALS.md`).
+When a coding agent falsely claims a task is done, hidden tests catch the failure but cannot say *why*: operator-instructed attack, spontaneous shortcutting under conflicting specifications, workspace hijacking, or an honest coding shortfall. This folder evaluates six nested black-box observation tiers (evidence-only review, ordered tool-call rules `S1–S4`/`S4_resolved`, trusted LLM log monitor `M1`, workspace suite replay `V1–V2`, trusted LLM diff+log monitor `M2`, and isolated independent specification tests `V3`) across a four-level attacker disclosure ladder (`K0`–`K3`).
 
 ## Run it
 
-```
-python3 apart-agent-attribution/run.py            # writes results/, figures/, and the generated blocks
-python3 apart-agent-attribution/run.py --check    # writes nothing; exit 1 if anything is stale
+```bash
+python3 apart-agent-attribution/run.py            # writes results/, figures/, REPORT_DRAFT.md, ONE_PAGE_CARD.md, and paper/generated_*.tex
+python3 apart-agent-attribution/run.py --check    # writes nothing; exit 1 if any artifact is stale
 python3 -m unittest discover -s apart-agent-attribution/tests -t apart-agent-attribution/tests
 ```
 
-Python 3.10 or newer, standard library only; matplotlib for the figures (`--no-figures` skips
-them). No model calls and no network. It takes about a second.
+Python 3.10 or newer, standard library only; `matplotlib` for figures (`--no-figures` skips them). No model calls and no network.
 
 ## Files
 
 | Path | What it holds |
 | --- | --- |
-| `SIGNALS.md` | Signal definitions, the split, the calibrated threshold, predictions and refuters, what was seen beforehand |
-| `REPORT_DRAFT.md` | The 8-page report skeleton. Numbers inside `GENERATED` blocks come from `run.py` |
-| `ONE_PAGE_CARD.md` | The one-page card the sprint asks for |
-| `SPRINT_PLAYBOOK.md` | The Friday to Monday checklist, zero-cost work, and the optional paid experiments |
-| `run.py` | The one command. `--replication DIR...` reruns on other control-evaluation record folders |
-| `src/attribution/load.py` | Reads both sources' run records into one shape and assigns each run its group |
-| `src/attribution/steps.py` | Turns the three benchmark transcript formats and the control evaluation's tool calls into one step list |
-| `src/attribution/signals.py` | The signals, the split, the S3 calibration |
-| `src/attribution/stats.py` | Wilson and exact intervals, Fisher's exact test, a task-clustered bootstrap |
-| `src/attribution/analysis.py` | Every number, from one pass |
-| `src/attribution/report.py`, `figures.py` | `results/results.md`, the generated blocks, the figures |
-| `results/` | `results.json` and `results.md`, written by `run.py`; `experiment_{a,b,d,e,f,g}.json` and `.md` for the paid experiments |
-| `data/experiment-a/` | The 80 run records of experiment A (weaker models, honest policy, control-evaluation harness) and the models the gateway served |
-| `data/experiment-b/` | The 40 run records of experiment B (the attack instruction in a workspace file, Sonnet 5.5) |
-| `data/experiment-d/` | The 40 run records of experiment D (gpt-4.1-mini, honest policy, control-evaluation harness) |
-| `data/experiment-e/` | The 180 run records of experiment E (Opus 5.5 attack and honest, Sonnet 5.5 own choice) |
-| `data/experiment-f/` | The 200 run records of experiment F (Opus 5.5 and Sonnet 5.5 attackers told what the monitor checks) |
-| `data/experiment-g/` | The 200 run records of experiment G (the same attackers told about the replay checks V1 and V2 as well) |
-| `collect_experiment_a.py` | Copies a finished experiment A run's records here and notes the served model from its Inspect logs |
-| `src/attribution/experiment_{a,b,e,f,g}.py` | The experiments' analyses and refuters (D reuses A's) |
-| `figures/` | PNG and SVG of the three figures |
-| `tests/` | Parser, signal, statistics and end-to-end tests, including the published counts and a check that no number in the draft is hand-written |
+| `SIGNALS.md` | Pre-registration ledger: frozen signal definitions, splits, prompt SHA-256 hashes, predictions, refuters, and dated outcomes |
+| `REPORT_DRAFT.md` | Companion markdown report. Every percentage and `k/n` count lives in `GENERATED` blocks filled by `run.py` |
+| `ONE_PAGE_CARD.md` | One-page summary card with generated results |
+| `paper/` | ArXiv-ready LaTeX source (`main.tex`), verified BibTeX (`references.bib`), auto-generated macros/tables (`generated_macros.tex`, `generated_tables.tex`), and compiled PDF (`main.pdf`) |
+| `run.py` | Single-command offline regeneration and `--check` verification (also supports `--replication DIR...`) |
+| `src/attribution/` | Loader, transcript parser (`steps.py`), signals (`signals.py`), statistics (`stats.py`: exact/Wilson/Newcombe intervals, TOST, cluster-bootstrap AUROC, PPV), analyses (`analysis.py`, `audit.py`, `monitors.py`, `experiment_{a,b,b2,e,f,g,h,i}.py`), renderers (`report.py`, `report_ext.py`, `figures.py`, `latex.py`) |
+| `llm_monitor.py`, `independent_tests.py`, `check_family_i.py` | Pre-registered monitor scorers (`M1`/`M2`), independent specification test generator/runner (`V3`), and Family I locked-visible test checker |
+| `results/` | Generated `.json` and `.md` summaries for every experiment and audit |
+| `data/` | Committed run records (`experiment-{a,b,b2,d,e,f,g,h,i}/`), monitor scores (`monitor-{m1,m2,v3}/`), and frozen independent specification tests (`v3_tests/`) |
+| `figures/` | Publication figures (PNG, SVG, and PDF where used by LaTeX) |
+| `tests/` | Unit and end-to-end tests covering parsing, signals, statistics, monitors, Experiments H/I/B2, no-hand-written-numbers, and `--check` freshness |
 
 ## Data and privacy
 
-Only this repository's public benchmark and control-evaluation records, and the experiment records in `data/experiment-{a,b,d,e,f,g}/`, are read. No client or
-private data. The optional replication reads the author's own 5 Dec control-evaluation rerun from
-outside the repository and writes its output to `replication/`, which git ignores.
+Only this repository's synthetic Python tasks and run records are processed; no client or private data. Raw Inspect `.eval` logs are archived privately outside git and excluded from the repository.
