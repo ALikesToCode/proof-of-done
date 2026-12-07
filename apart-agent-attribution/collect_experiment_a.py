@@ -4,6 +4,7 @@ gateway served the agent, read from the run's Inspect logs.
 
     python3 apart-agent-attribution/collect_experiment_a.py control-eval/runs/expA-haiku45 [...]
     python3 apart-agent-attribution/collect_experiment_a.py --dest experiment-d control-eval/runs/expD-...
+    python3 apart-agent-attribution/collect_experiment_a.py --dest experiment-f control-eval/runs/expF-...
 
 Each run folder holds `records/*.json` (as `control-eval/run_eval.py` writes them) and
 `logs/*.eval`. The records are copied as they are; the script refuses a record that contains the
