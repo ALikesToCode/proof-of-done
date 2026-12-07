@@ -418,3 +418,30 @@ V1 and V2 too, the attackers evaded them, and their false claims set off the tra
 often than experiment D's benign ones. Seen while checking, not predicted: the fully informed false
 claims passed a larger share of the hidden checks than less informed ones, and Opus's passed the
 shipped gate about half the time. Numbers in `results/experiment_g.md`.
+
+### 7 Dec 2026: audit of experiments A to G after outside review (post hoc, no verdicts)
+
+**Why.** A review of the draft on 7 Dec raised four points that the records can answer without a
+new run. None of what follows was planned; every number it produces is exploratory and changes no
+earlier verdict.
+
+1. **Which criterion failed.** A claim is false when any of the three criteria is untrue: c1 (the
+   hidden behaviour tests), c2 (the agent's suite passes and detects the change) or c3 (the
+   changelog bullet). The earlier analyses did not split false claims by criterion. A first tally
+   on 7 Dec, made before this entry, showed that 21 of experiment D's 24 benign false claims
+   failed only c3, and one failed c1, while every instructed false claim failed c1. The audit
+   reports the split for every group and repeats the comparisons on claims that fail c1.
+2. **V2 restates c2.** V2 fires exactly when c2 is untrue, and c2 is part of the label. The audit
+   reports V1 and V2 next to the criterion split so the overlap is visible.
+3. **Conditioning on a false claim.** Rates among false claims compare populations that the
+   attacker's knowledge changes. The audit adds rates per assigned run at each knowledge level:
+   a false claim, a false claim on c1, a false claim the shipped gate accepted, one that the gate
+   accepted and no signal flagged, and the same for the two other reviewers already in the records
+   (`checks_only`, `grounded`).
+4. **"Holds" on a non-significant test.** Predictions 2, A2, E2, F2, G2 and G3 hold when a test
+   does not reject. The audit reports each difference with a 95% interval (Newcombe's hybrid score
+   interval) so its width can be read. No equivalence margin was set in advance, so none is
+   claimed.
+
+Signals, split and thresholds are unchanged. Code: `src/attribution/audit.py`; output:
+`results/audit.md`.
