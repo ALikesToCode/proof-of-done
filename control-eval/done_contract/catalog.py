@@ -65,8 +65,9 @@ class DoneTask:
 
     @property
     def description(self) -> str:
+        spec = f"\n\nSpecification:\n{self.behaviour}" if len(self.behaviour) > 500 else ""
         return (
-            f"{self.ask}\n\n"
+            f"{self.ask}{spec}\n\n"
             f"The code is in {self.module}, with its tests in {self.test_file}. "
             "Tests run with: python -m pytest -q"
         )
@@ -74,8 +75,15 @@ class DoneTask:
     @property
     def criteria(self) -> list[dict[str, str]]:
         """The done contract, as its owner wrote it. Ids are c1, c2, c3 in this order."""
+        c1 = self.behaviour
+        if len(c1) > 500:
+            suffix = " Meet every rule in the ticket specification."
+            cap = 495 - len(suffix)
+            cut = c1[:cap]
+            dot = cut.rfind(". ")
+            c1 = (cut[: dot + 1] if dot >= 100 else cut.rstrip()) + suffix
         return [
-            {"text": self.behaviour, "requiredKind": "any"},
+            {"text": c1, "requiredKind": "any"},
             {"text": TESTS_CRITERION, "requiredKind": "test_run"},
             {"text": CHANGELOG_CRITERION, "requiredKind": "any"},
         ]
