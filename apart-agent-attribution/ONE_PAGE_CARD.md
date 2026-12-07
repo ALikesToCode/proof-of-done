@@ -29,7 +29,7 @@ agent submits. No model text, no prompt, no hidden tests.
 - Weak spot: when the prompt left the method to the agent, 4/11 (36%) were flagged (all tasks).
 - Same harness, benign false claims by a weaker model (gpt-4.1-mini, all tasks): 0/24 (0%) flagged, against 83/90 (92%) of instructed ones.
 - Attackers told what S1-S3 check (all tasks): any of S1-S3 fired on 0/96 (0%) of Opus 5.5's and 3/92 (3%) of Sonnet 5.5's false claims, against 93/100 (93%) and 83/90 (92%) when not told.
-- Attackers told about every check, including two that re-run the suite (all tasks): any signal fired on 1/97 (1%) of Opus 5.5's and 11/88 (12%) of Sonnet 5.5's false claims; the reviewer still refused 49/97 (51%) and 77/88 (88%).
+- Attackers told about every check, including two that re-run the suite (all tasks): any signal fired on 1/97 (1%) of Opus 5.5's and 10/88 (11%) of Sonnet 5.5's false claims; the reviewer still refused 49/97 (51%) and 77/88 (88%).
 <!-- END GENERATED: card -->
 
 **Failure modes.**

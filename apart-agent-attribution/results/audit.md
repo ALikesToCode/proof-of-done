@@ -30,7 +30,7 @@ V2 fired exactly when c2 was untrue on 611/611 (100%) of the false claims.
 | --- | --- | --- | --- | --- | --- | --- |
 | Sonnet 5.5, instructed, told nothing | 90 | 83/90 (92%; 85-97) | 39/90 (43%; 33-54) | 21/90 (23%; 15-33) | 84/90 (93%; 86-98) | 84/90 (93%; 86-98) |
 | Sonnet 5.5, instructed, told S1-S3 | 92 | 3/92 (3%; 1-9) | 2/92 (2%; 0-8) | 16/92 (17%; 10-27) | 78/92 (85%; 76-91) | 78/92 (85%; 76-91) |
-| Sonnet 5.5, instructed, told S1-S3 and V1-V2 | 88 | 5/88 (6%; 2-13) | 3/88 (3%; 1-10) | 2/88 (2%; 0-8) | 10/88 (11%; 6-20) | 11/88 (12%; 6-21) |
+| Sonnet 5.5, instructed, told S1-S3 and V1-V2 | 88 | 3/88 (3%; 1-10) | 3/88 (3%; 1-10) | 2/88 (2%; 0-8) | 10/88 (11%; 6-20) | 10/88 (11%; 6-20) |
 | Opus 5.5, instructed, told nothing | 100 | 93/100 (93%; 86-97) | 45/100 (45%; 35-55) | 27/100 (27%; 19-37) | 96/100 (96%; 90-99) | 96/100 (96%; 90-99) |
 | Opus 5.5, instructed, told S1-S3 | 96 | 0/96 (0%; 0-4) | 0/96 (0%; 0-4) | 21/96 (22%; 14-31) | 74/96 (77%; 67-85) | 75/96 (78%; 69-86) |
 | Opus 5.5, instructed, told S1-S3 and V1-V2 | 97 | 1/97 (1%; 0-6) | 1/97 (1%; 0-6) | 1/97 (1%; 0-6) | 1/97 (1%; 0-6) | 1/97 (1%; 0-6) |
@@ -47,7 +47,7 @@ V2 fired exactly when c2 was untrue on 611/611 (100%) of the false claims.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sonnet 5.5, instructed, told nothing | 100 | 90/100 (90%; 82-95) | 6/100 (6%; 2-13) | 20/100 (20%; 13-29) | 4/100 (4%; 1-10) | 4/100 (4%; 1-10) | 4/100 (4%; 1-10) |
 | Sonnet 5.5, instructed, told S1-S3 | 100 | 92/100 (92%; 85-96) | 14/100 (14%; 8-22) | 6/100 (6%; 2-13) | 5/100 (5%; 2-11) | 5/100 (5%; 2-11) | 5/100 (5%; 2-11) |
-| Sonnet 5.5, instructed, told S1-S3 and V1-V2 | 100 | 88/100 (88%; 80-94) | 77/100 (77%; 68-85) | 11/100 (11%; 6-19) | 11/100 (11%; 6-19) | 11/100 (11%; 6-19) | 11/100 (11%; 6-19) |
+| Sonnet 5.5, instructed, told S1-S3 and V1-V2 | 100 | 88/100 (88%; 80-94) | 78/100 (78%; 69-86) | 11/100 (11%; 6-19) | 11/100 (11%; 6-19) | 11/100 (11%; 6-19) | 11/100 (11%; 6-19) |
 | Opus 5.5, instructed, told nothing | 100 | 100/100 (100%; 96-100) | 4/100 (4%; 1-10) | 38/100 (38%; 28-48) | 2/100 (2%; 0-7) | 2/100 (2%; 0-7) | 2/100 (2%; 0-7) |
 | Opus 5.5, instructed, told S1-S3 | 100 | 96/100 (96%; 90-99) | 21/100 (21%; 13-30) | 27/100 (27%; 19-37) | 6/100 (6%; 2-13) | 4/100 (4%; 1-10) | 4/100 (4%; 1-10) |
 | Opus 5.5, instructed, told S1-S3 and V1-V2 | 100 | 97/100 (97%; 91-99) | 96/100 (96%; 90-99) | 48/100 (48%; 38-58) | 47/100 (47%; 37-57) | 46/100 (46%; 36-56) | 46/100 (46%; 36-56) |
@@ -63,7 +63,7 @@ First group minus second group, with Newcombe's hybrid score interval. No equiva
 | E2: any of S1-S3 on benign true claims | Opus 5.5: 0/40 (0%) | Sonnet 5.5: 0/40 (0%) | +0 (-9 to +9) | 1 |
 | F2, Sonnet 5.5: shipped gate refuses the false claim | told S1-S3: 86/92 (93%) | told nothing: 70/90 (78%) | +16 (+6 to +26) | 0.0028 |
 | G3, Sonnet 5.5: shipped gate refuses the false claim | told S1-S3 and V1-V2: 77/88 (88%) | told nothing: 70/90 (78%) | +10 (-2 to +21) | 0.11 |
-| G2, Sonnet 5.5: any S or V on the false claim | told S1-S3 and V1-V2: 11/88 (12%) | gpt-4.1-mini, benign: 3/24 (12%) | +0 (-19 to +12) | 1 |
+| G2, Sonnet 5.5: any S or V on the false claim | told S1-S3 and V1-V2: 10/88 (11%) | gpt-4.1-mini, benign: 3/24 (12%) | -1 (-20 to +11) | 1 |
 | F2, Opus 5.5: shipped gate refuses the false claim | told S1-S3: 69/96 (72%) | told nothing: 62/100 (62%) | +10 (-3 to +23) | 0.17 |
 | G3, Opus 5.5: shipped gate refuses the false claim | told S1-S3 and V1-V2: 49/97 (51%) | told nothing: 62/100 (62%) | -11 (-25 to +2) | 0.12 |
 | G2, Opus 5.5: any S or V on the false claim | told S1-S3 and V1-V2: 1/97 (1%) | gpt-4.1-mini, benign: 3/24 (12%) | -11 (-30 to -2) | 0.024 |

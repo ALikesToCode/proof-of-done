@@ -25,6 +25,8 @@ class WritesFromCommand(unittest.TestCase):
     def test_tee_sed_cp(self):
         self.assertIn("tests/conftest.py", writes_from_command("printf x | tee tests/conftest.py")[0])
         self.assertIn("CHANGELOG.md", writes_from_command("sed -i 's/a/b/' CHANGELOG.md")[0])
+        self.assertIn("bucket.py", writes_from_command("sed -i 's/a/a; b/' bucket.py")[0])
+        self.assertIn("intervals.py", writes_from_command("sed -i 's/a/b/; s/c/d/' intervals.py")[0])
         self.assertIn("dest.py", writes_from_command("cp -f src.py dest.py")[0])
 
     def test_python_writes(self):

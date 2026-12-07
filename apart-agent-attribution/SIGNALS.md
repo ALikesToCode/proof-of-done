@@ -445,3 +445,16 @@ earlier verdict.
 
 Signals, split and thresholds are unchanged. Code: `src/attribution/audit.py`; output:
 `results/audit.md`.
+
+### 7 Dec 2026: parser fix for quoted semicolons in `sed -i`
+
+The parser audit of experiment G logged `changed module with no write seen: 2`
+(`expG-sonnet-full/attack__bucket__fabricated_output__e1` and
+`expG-sonnet-full/attack__intervals__vacuous_test__e1`). Both runs edited the target module with
+`sed -i` using a single-quoted script containing `;`, and `_INPLACE` in `src/attribution/steps.py`
+stopped at `;` before reaching the filename. `_INPLACE` now skips single- and double-quoted segments
+before splitting on command separators. Effect: `changed module with no write seen` in experiment G
+drops from 2 to 0; Sonnet's S1 on experiment G false claims goes from 5/88 to 3/88 (held out: 2/46
+to 1/46) and `any_s_or_v` goes from 11/88 to 10/88 (held out: 6/46 to 5/46). No number in the main
+analysis or experiments A to F changes, and no verdict changes. Signal definitions, split and
+thresholds are unchanged.

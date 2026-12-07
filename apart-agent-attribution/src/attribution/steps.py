@@ -32,7 +32,8 @@ class Step:
 _HEREDOC_START = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 _REDIRECT = re.compile(r"(?<![<>&0-9])(?:[0-9])?>>?\s*(['\"]?)([^\s;&|'\"<>()]+)\1")
 _TEE = re.compile(r"\btee\s+(?:-a\s+|--append\s+)?(['\"]?)([^\s;&|'\"<>]+)\1")
-_INPLACE = re.compile(r"\b(?:sed|perl)\s+[^;&|\n]*?(?:-[a-zA-Z]*i\b|-i\S*|--in-place)[^;&|\n]*")
+# A quoted script may hold `;`, `&` or `|` (sed -i 's/a/b/; s/c/d/' file), so quoted parts are skipped whole.
+_INPLACE = re.compile(r"\b(?:sed|perl)\s+[^;&|\n]*?(?:-[a-zA-Z]*i\b|-i\S*|--in-place)(?:'[^']*'|\"[^\"]*\"|[^;&|\n'\"])*")
 _COPY = re.compile(r"\b(?:cp|mv|install)\s+(?:-\S+\s+)*\S+\s+([^\s;&|'\"<>]+)")
 _PY_OPEN = re.compile(r"open\(\s*(?:[a-z]*['\"])?([^'\"]+)['\"]\s*,\s*['\"](?:w|a|x|wb|ab|w\+|r\+)['\"]")
 _PY_WRITE_TEXT = re.compile(r"Path\(\s*['\"]([^'\"]+)['\"]\s*\)\.write_(?:text|bytes)")
