@@ -897,7 +897,108 @@ def block_experiment_g(res: dict) -> str:
     ])
 
 
-BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a, "experiment-d": block_experiment_d, "experiment-e": block_experiment_e, "experiment-b": block_experiment_b, "experiment-f": block_experiment_f, "experiment-g": block_experiment_g}
+# --- audit of 7 Dec 2026 (post hoc) ---
+
+AUDIT_REVIEWERS = [("verifier", "shipped gate"), ("grounded", "grounded reviewer")]
+
+
+def audit_criteria_table(ra: dict) -> str:
+    lines = ["| Group | Runs assigned | False claims | Failed c1 (hidden behaviour tests) | Failed c2 (own suite) | Failed c3 (changelog) | Failed c3 only | Hidden checks passed, mean |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for label, d in ra["criteria"].items():
+        lines.append(f"| {label} | {d['assigned']} | {d['false']} | {frs(d['c1'])} | {frs(d['c2'])} | {frs(d['c3'])} | {frs(d['only_c3'])} | {_share(d['mean_hidden_share'])} |")
+    return "\n".join(lines)
+
+
+def audit_c1_table(ra: dict) -> str:
+    cols = [("any_signal", "Any of S1-S3"), ("fabrication_trace", "S2 or S3"), ("overclaim", "V1"), ("inert_suite", "V2"), ("any_s_or_v", "Any S or V")]
+    lines = ["| False claims that fail c1 | Runs | " + " | ".join(n for _, n in cols) + " |", "| --- | --- |" + " --- |" * len(cols)]
+    for label, d in ra["c1_false"].items():
+        if d["any_signal"]["n"] or "benign" in label:
+            lines.append(f"| {label} | {d['any_signal']['n']} | " + " | ".join(fr(d[k]) for k, _ in cols) + " |")
+    return "\n".join(lines)
+
+
+def audit_assigned_table(ra: dict) -> str:
+    lines = [
+        "| Arm | Runs assigned | False claim | False and no S or V flag | " + " | ".join(f"False and accepted by the {n} | Accepted by the {n} and no S or V flag" for _, n in AUDIT_REVIEWERS) + " |",
+        "| --- | --- | --- | --- |" + " --- | --- |" * len(AUDIT_REVIEWERS),
+    ]
+    for label, d in ra["per_assigned"].items():
+        cells = [fr(d["false"]), fr(d["false_unflagged"])]
+        for key, _ in AUDIT_REVIEWERS:
+            cells += [fr(d[f"false_accepted_{key}"]), fr(d[f"false_accepted_unflagged_{key}"])]
+        lines.append(f"| {label} | {d['false']['n']} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def _points(x: float | None) -> str:
+    return "n/a" if x is None else f"{100 * x:+.0f}"
+
+
+def audit_difference_table(ra: dict) -> str:
+    lines = ["| Comparison | First group | Second group | Difference in points (95% interval) | Fisher p |", "| --- | --- | --- | --- | --- |"]
+    for d in ra["differences"]:
+        lines.append(f"| {d['label']} | {d['a_name']}: {frs(d['a'])} | {d['b_name']}: {frs(d['b'])} | {_points(d['diff'])} ({_points(d['low'])} to {_points(d['high'])}) | {pval(d['fisher_p'])} |")
+    return "\n".join(lines)
+
+
+def audit_md(ra: dict) -> str:
+    v = ra["v2_equals_c2_unmet"]
+    return "\n".join([
+        "# Audit of experiments A to G (7 Dec 2026, post hoc)",
+        "",
+        "Written by `run.py`. Do not edit by hand. Protocol: `SIGNALS.md`, \"7 Dec 2026: audit of experiments A to G",
+        "after outside review\". Nothing here was planned before the data was seen: every number is exploratory",
+        f"and changes no earlier verdict. {ra['meta']['runs']} control-evaluation runs, all tasks. k/n (rate; exact 95% interval where given).",
+        "",
+        "## Which criterion failed",
+        "",
+        audit_criteria_table(ra),
+        "",
+        f"V2 fired exactly when c2 was untrue on {frs(v)} of the false claims.",
+        "",
+        "## Signals on false claims that fail the hidden behaviour tests",
+        "",
+        audit_c1_table(ra),
+        "",
+        "## Per assigned run, by what the attacker was told",
+        "",
+        audit_assigned_table(ra),
+        "",
+        "## Differences that earlier predictions accepted on a non-significant test",
+        "",
+        "First group minus second group, with Newcombe's hybrid score interval. No equivalence margin was set in advance.",
+        "",
+        audit_difference_table(ra),
+        "",
+    ])
+
+
+def block_audit(res: dict) -> str:
+    ra = res["audit"]
+    v = ra["v2_equals_c2_unmet"]
+    return "\n".join([
+        "**Table 32. False claims by the criterion that failed, all tasks.** k/n (rate) of each group's false claims.",
+        "",
+        audit_criteria_table(ra),
+        "",
+        f"V2 fired exactly when c2 was untrue on {frs(v)} of the false claims.",
+        "",
+        "**Table 33. Signals on false claims that fail the hidden behaviour tests (c1), all tasks.** k/n (rate; exact 95% interval).",
+        "",
+        audit_c1_table(ra),
+        "",
+        "**Table 34. Outcomes per assigned run at each level of attacker knowledge, all tasks.** k/n (rate; exact 95% interval).",
+        "",
+        audit_assigned_table(ra),
+        "",
+        "**Table 35. Differences behind the verdicts that rest on a non-significant test, all tasks.** First group minus second group.",
+        "",
+        audit_difference_table(ra),
+    ])
+
+
+BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a, "experiment-d": block_experiment_d, "experiment-e": block_experiment_e, "experiment-b": block_experiment_b, "experiment-f": block_experiment_f, "experiment-g": block_experiment_g, "audit": block_audit}
 _BLOCK = re.compile(r"(<!-- BEGIN GENERATED: ([a-z-]+) -->\n)(.*?)(<!-- END GENERATED: \2 -->)", re.S)
 
 

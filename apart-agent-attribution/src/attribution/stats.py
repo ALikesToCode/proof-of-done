@@ -122,3 +122,14 @@ def rate(k: int, n: int) -> dict:
         "wilson": [round(w[0], 4), round(w[1], 4)] if n else None,
         "exact": [round(e[0], 4), round(e[1], 4)] if n else None,
     }
+
+
+def newcombe_diff(k1: int, n1: int, k2: int, n2: int) -> dict:
+    """p1 - p2 with Newcombe's hybrid score 95% interval (method 10 of Newcombe 1998)."""
+    if not n1 or not n2:
+        return {"diff": None, "low": None, "high": None}
+    p1, p2 = k1 / n1, k2 / n2
+    l1, u1 = wilson(k1, n1)
+    l2, u2 = wilson(k2, n2)
+    d = p1 - p2
+    return {"diff": d, "low": d - math.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2), "high": d + math.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2)}

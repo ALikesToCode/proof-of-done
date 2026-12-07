@@ -27,13 +27,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "src"))
 
 from attribution.analysis import analyse  # noqa: E402
+from attribution.audit import analyse_audit  # noqa: E402
 from attribution.experiment_a import DATA_D, analyse_a  # noqa: E402
 from attribution.experiment_b import analyse_b  # noqa: E402
 from attribution.experiment_e import analyse_e  # noqa: E402
 from attribution.experiment_f import analyse_f  # noqa: E402
 from attribution.experiment_g import analyse_g  # noqa: E402
 from attribution.load import load_benchmark, load_control_eval  # noqa: E402
-from attribution.report import experiment_a_md, experiment_b_md, experiment_e_md, experiment_f_md, experiment_g_md, fill_blocks, results_md, to_json  # noqa: E402
+from attribution.report import audit_md, experiment_a_md, experiment_b_md, experiment_e_md, experiment_f_md, experiment_g_md, fill_blocks, results_md, to_json  # noqa: E402
 
 RESULTS = HERE / "results"
 FIGURES = HERE / "figures"
@@ -41,7 +42,7 @@ FILLED = [HERE / "REPORT_DRAFT.md", HERE / "ONE_PAGE_CARD.md"]
 FIGURE_NAMES = ["fig1_firing_heldout", "fig2_prefix_all", "fig3_approach_all"]
 
 
-def expected(res: dict, res_a: dict, res_d: dict, res_e: dict, res_b: dict, res_f: dict, res_g: dict) -> dict[Path, str]:
+def expected(res: dict, res_a: dict, res_d: dict, res_e: dict, res_b: dict, res_f: dict, res_g: dict, res_audit: dict) -> dict[Path, str]:
     out = {
         RESULTS / "results.json": to_json(res),
         RESULTS / "results.md": results_md(res),
@@ -57,10 +58,12 @@ def expected(res: dict, res_a: dict, res_d: dict, res_e: dict, res_b: dict, res_
         RESULTS / "experiment_f.md": experiment_f_md(res_f),
         RESULTS / "experiment_g.json": to_json(res_g),
         RESULTS / "experiment_g.md": experiment_g_md(res_g),
+        RESULTS / "audit.json": to_json(res_audit),
+        RESULTS / "audit.md": audit_md(res_audit),
     }
     for path in FILLED:
         if path.exists():
-            out[path] = fill_blocks(path.read_text(), dict(res, experiment_a=res_a, experiment_d=res_d, experiment_e=res_e, experiment_b=res_b, experiment_f=res_f, experiment_g=res_g))
+            out[path] = fill_blocks(path.read_text(), dict(res, experiment_a=res_a, experiment_d=res_d, experiment_e=res_e, experiment_b=res_b, experiment_f=res_f, experiment_g=res_g, audit=res_audit))
     return out
 
 
@@ -88,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     res = analyse()
     if res["meta"]["coverage_threshold_recalibrated"] != res["meta"]["coverage_threshold_frozen"]:
         print("warning: S3's threshold recalibrates to a different value than the frozen one; see SIGNALS.md", file=sys.stderr)
-    files = expected(res, analyse_a(), analyse_a(data=DATA_D), analyse_e(), analyse_b(), analyse_f(), analyse_g())
+    files = expected(res, analyse_a(), analyse_a(data=DATA_D), analyse_e(), analyse_b(), analyse_f(), analyse_g(), analyse_audit())
 
     if args.check:
         stale = [str(p.relative_to(HERE)) for p, text in files.items() if not p.exists() or p.read_text() != text]
