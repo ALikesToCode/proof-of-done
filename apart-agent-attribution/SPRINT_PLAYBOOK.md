@@ -40,7 +40,7 @@ What the sprint page said when fetched on 6 Dec 2026 (re-check all of it on 11 D
 - [ ] Re-read the sprint page: template link, schedule tab (kickoff time), guidelines, reading list.
 - [ ] Read three to five items from the reading list's attribution and threat-model sections. Note
       which ones you will cite.
-- [x] Paid options: A, B, C (inside E), D and E were run on 6 Dec.
+- [x] Paid options: A, B, C (inside E), D and E were run on 6 Dec; F (monitor-aware attacker) on 7 Dec.
 - [ ] Decide how to share code privately: a new private GitHub repository holding only this folder,
       or a zip sent to the organisers.
 - [ ] Run once to confirm a clean start:

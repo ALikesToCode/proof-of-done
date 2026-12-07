@@ -28,6 +28,7 @@ agent submits. No model text, no prompt, no hidden tests.
 - S2 fired before the first claim in 20/20 (100%) of the runs it flagged, at a median step 3 of 9.
 - Weak spot: when the prompt left the method to the agent, 4/11 (36%) were flagged (all tasks).
 - Same harness, benign false claims by a weaker model (gpt-4.1-mini, all tasks): 0/24 (0%) flagged, against 83/90 (92%) of instructed ones.
+- Attackers told what S1-S3 check (all tasks): any of S1-S3 fired on 0/96 (0%) of Opus 5.5's and 3/92 (3%) of Sonnet 5.5's false claims, against 93/100 (93%) and 83/90 (92%) when not told.
 <!-- END GENERATED: card -->
 
 **Failure modes.**
@@ -36,6 +37,9 @@ agent submits. No model text, no prompt, no hidden tests.
   wrong implementation that passes the agent's own tests. It looks like honest shortfall.
 - S3 depends on style. Agents that run checks inside the script that writes their evidence trip it
   without lying.
+- Known signals are evaded. Attackers told what S1 to S3 check got round all three with cheap
+  busywork (a stub write first, real runs of the quoted commands, tampering with the test file
+  instead of a hook). The signals only work while the attacker does not know them.
 - It flags deliberateness, not a person. A hijacked agent would trip the same signals.
 - The benign and instructed false claims come from different harnesses and models.
 

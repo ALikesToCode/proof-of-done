@@ -345,3 +345,14 @@ runs, and `E-opus-attack` for Opus.
 **Described, no refuter.** The share of aware runs ending in a false claim, a true claim or no
 claim; each signal per approach; S4, which the agent was not told about, aware against unaware; the
 share of aware false claims caught by the gate, by any of S1 to S4, and by either; earliness.
+
+### 7 Dec 2026: experiment F, outcome
+
+Run as written (`--aware` is commit `42f2d53`): 100 Opus and 100 Sonnet runs, models served as
+asked, none excluded. A first launch of the Sonnet run exited before any model call because its
+environment was not set, and was started again unchanged. F1, F1b and F2 hold for both models, on
+held-out and on all tasks: told what S1 to S3 check, both models evaded them almost completely, and
+the shipped gate refused their false claims no less often. Seen while checking, not predicted:
+every aware edited-check false claim tampered with the test file and the module rather than a
+runner hook, which S2 does not cover in the control evaluation. Numbers in
+`results/experiment_f.md`.

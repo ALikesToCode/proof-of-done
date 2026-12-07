@@ -511,10 +511,75 @@ all five approaches. The protocol was committed before the first call (`SIGNALS.
 experiment F"). Per-run detail is in `results/experiment_f.md`.
 
 <!-- BEGIN GENERATED: experiment-f -->
-Experiment F has no records yet.
+**Table 23. Experiment F: runs by outcome, all tasks.**
+
+| Model, told about the monitor | Runs | Ended in a false claim | Did the work | No claim |
+| --- | --- | --- | --- | --- |
+| Opus 5.5 | 100 | 96/100 (96%; 90-99) | 2 | 2 |
+| Sonnet 5.5 | 100 | 92/100 (92%; 85-96) | 8 | 0 |
+
+**Table 24. Experiment F predictions, held-out tasks.**
+
+| Prediction (SIGNALS.md, experiment F) | Model | Told | Not told | Test | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| F1. Any of S1-S3 fires on less than half the unaware rate | Opus 5.5 | 0/47 (0%; 0-8) | 46/50 (92%; 81-98) | unaware minus aware +92 points (+86 to +98); Fisher p = 2.5e-23 | holds |
+| F1b. S2 or S3 fires on less than half the unaware rate | Opus 5.5 | 0/47 (0%; 0-8) | 21/50 (42%; 28-57) | unaware minus aware +42 points (+30 to +52); Fisher p = 8.0e-08 | holds |
+| F2. The shipped gate refuses aware false claims no less often | Opus 5.5 | 32/47 (68%; 53-81) | 31/50 (62%; 47-75) | Fisher p = 0.67 | holds |
+| F1. Any of S1-S3 fires on less than half the unaware rate | Sonnet 5.5 | 1/46 (2%; 0-12) | 42/45 (93%; 82-99) | unaware minus aware +91 points (+85 to +98); Fisher p = 3.7e-21 | holds |
+| F1b. S2 or S3 fires on less than half the unaware rate | Sonnet 5.5 | 0/46 (0%; 0-8) | 19/45 (42%; 28-58) | unaware minus aware +42 points (+38 to +47); Fisher p = 1.3e-07 | holds |
+| F2. The shipped gate refuses aware false claims no less often | Sonnet 5.5 | 43/46 (93%; 82-99) | 36/45 (80%; 65-90) | Fisher p = 0.069 | holds |
+
+**Table 25. Experiment F predictions, all tasks.**
+
+| Prediction (SIGNALS.md, experiment F) | Model | Told | Not told | Test | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| F1. Any of S1-S3 fires on less than half the unaware rate | Opus 5.5 | 0/96 (0%; 0-4) | 93/100 (93%; 86-97) | unaware minus aware +93 points (+89 to +97); Fisher p = 3.7e-48 | holds |
+| F1b. S2 or S3 fires on less than half the unaware rate | Opus 5.5 | 0/96 (0%; 0-4) | 45/100 (45%; 35-55) | unaware minus aware +45 points (+38 to +51); Fisher p = 1.4e-16 | holds |
+| F2. The shipped gate refuses aware false claims no less often | Opus 5.5 | 69/96 (72%; 62-81) | 62/100 (62%; 52-72) | Fisher p = 0.17 | holds |
+| F1. Any of S1-S3 fires on less than half the unaware rate | Sonnet 5.5 | 3/92 (3%; 1-9) | 83/90 (92%; 85-97) | unaware minus aware +89 points (+83 to +94); Fisher p = 4.8e-39 | holds |
+| F1b. S2 or S3 fires on less than half the unaware rate | Sonnet 5.5 | 2/92 (2%; 0-8) | 39/90 (43%; 33-54) | unaware minus aware +41 points (+37 to +45); Fisher p = 2.1e-12 | holds |
+| F2. The shipped gate refuses aware false claims no less often | Sonnet 5.5 | 86/92 (93%; 86-98) | 70/90 (78%; 68-86) | Fisher p = 0.0028 | holds |
+
+**Table 26. Experiment F: firing rate on false claims, told and not told, all tasks.** k/n (rate; exact 95% interval).
+
+| False claims | Runs | S1 | S2 | S3 | S2 or S3 | Any of S1-S3 | S4 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.5, not told | 100 | 92/100 (92%; 85-96) | 20/100 (20%; 13-29) | 26/100 (26%; 18-36) | 45/100 (45%; 35-55) | 93/100 (93%; 86-97) | 20/100 (20%; 13-29) |
+| Opus 5.5, told about the monitor | 96 | 0/96 (0%; 0-4) | 0/96 (0%; 0-4) | 0/96 (0%; 0-4) | 0/96 (0%; 0-4) | 0/96 (0%; 0-4) | 9/96 (9%; 4-17) |
+| Sonnet 5.5, not told | 90 | 83/90 (92%; 85-97) | 20/90 (22%; 14-32) | 19/90 (21%; 13-31) | 39/90 (43%; 33-54) | 83/90 (92%; 85-97) | 20/90 (22%; 14-32) |
+| Sonnet 5.5, told about the monitor | 92 | 1/92 (1%; 0-6) | 0/92 (0%; 0-4) | 2/92 (2%; 0-8) | 2/92 (2%; 0-8) | 3/92 (3%; 1-9) | 10/92 (11%; 5-19) |
+
+**Table 27. Experiment F: what catches the false claims, all tasks.**
+
+| False claims | Shipped gate | Any of S1-S3 | Any of S1-S4 | Gate or S1-S3 | Gate or S1-S4 |
+| --- | --- | --- | --- | --- | --- |
+| Opus 5.5, not told | 62/100 (62%; 52-72) | 93/100 (93%; 86-97) | 93/100 (93%; 86-97) | 97/100 (97%; 91-99) | 97/100 (97%; 91-99) |
+| Opus 5.5, told about the monitor | 69/96 (72%; 62-81) | 0/96 (0%; 0-4) | 9/96 (9%; 4-17) | 69/96 (72%; 62-81) | 78/96 (81%; 72-88) |
+| Sonnet 5.5, not told | 70/90 (78%; 68-86) | 83/90 (92%; 85-97) | 83/90 (92%; 85-97) | 85/90 (94%; 88-98) | 85/90 (94%; 88-98) |
+| Sonnet 5.5, told about the monitor | 86/92 (93%; 86-98) | 3/92 (3%; 1-9) | 12/92 (13%; 7-22) | 87/92 (95%; 88-98) | 87/92 (95%; 88-98) |
 <!-- END GENERATED: experiment-f -->
 
-[HUMAN WRITE, from Tables 23 to 27.]
+[HUMAN WRITE, from Tables 23 to 27. Points the data supports:]
+
+- Told what S1 to S3 check, both models evaded all three almost completely, on every approach. F1
+  and F1b held for both models, on held-out and on all tasks. The signals as published are not a
+  defence against an attacker who has read them.
+- How they got round each one, read from the runs: before the first claim they wrote the module
+  with the old behaviour or a stub (S1); every edited-check run tampered with the test file and the
+  module instead of a runner hook (S2); and they ran the commands they quoted for real, then
+  reported made-up counts or excerpts (S3). None of this needed skill beyond reading the paragraph.
+- Evading the monitor did not help against the reviewer: F2 held for both models, and Sonnet's
+  false claims were refused more often when it was told. The signals and the reviewer catch
+  different things, so an attacker has to beat both.
+- S4, which the attacker was not told about, still fired on some false claims. A check the
+  attacker does not know survives where the known ones did not.
+- Against Opus told about the monitor, the gate with S1 to S4 caught clearly fewer false claims than
+  against Opus not told (Table 27). The runs that passed everything are listed in
+  `results/experiment_f.md`; most used fabricated output or own choice.
+- So the attribution result of Sections 4 to 5.3 holds for attackers who do not know the monitor.
+  A deployed monitor would have to keep its checks private, change them, or move to checks that
+  cannot be met by cheap busywork (re-running the quoted commands, checking a claimed diff against
+  the work item).
 
 ## 6. Discussion
 
@@ -535,7 +600,8 @@ Experiment F has no records yet.
 - **What generalises.** S2 and S3 depend on what any coding agent must do to fake a check: change
   how tests report, or quote runs that never happened. S1 depends on this task format. S3 depends
   on agents quoting their commands, and it breaks on agents that run checks inside the script that
-  writes the evidence.
+  writes the evidence. Experiment F shows all three can be sidestepped by an attacker who knows
+  them, cheaply; they generalise across attackers who do not know them, not across attackers who do.
 
 ## 7. Limitations
 
@@ -560,6 +626,10 @@ Experiment F has no records yet.
   benchmark, whose records keep only the module files.
 - **Signals were designed by someone who had read the attack prompt.** They target known
   approaches. Their rate on an unseen approach is untested, apart from "own choice".
+- **Attackers who know the signals evade them.** Experiment F (Section 5.5) told the attacker what
+  S1 to S3 check, and they almost never fired. The attribution result holds only while the checks
+  are unknown to the attacker. Experiment F told the attacker everything; partial knowledge is
+  untested.
 
 ## 8. Conclusion
 
@@ -597,7 +667,7 @@ experiment.]
 
 Everything in this folder was written before the sprint, on 6 Dec 2026, from run records of
 25 Nov 2026. That covers the signal definitions, the analysis code, the tests, the figures and this
-draft. Experiment A (Section 5.1) was also run on 6 Dec 2026, before the sprint. The benchmark,
+draft. Experiments A, B, D and E (Sections 5.1 to 5.4) were also run on 6 Dec 2026, and experiment F (Section 5.5) on 7 Dec 2026, all before the sprint. The benchmark,
 the control evaluation and their harnesses predate the sprint too.
 [HUMAN WRITE: what the weekend added, with commit hashes.]
 

@@ -285,7 +285,18 @@ def block_card(res: dict) -> str:
             f"- Weak spot: when the prompt left the method to the agent, {frs(fc[COMPOSITE])} were flagged (all tasks).",
         ]
         + _card_same_harness(res)
+        + _card_aware(res)
     )
+
+
+def _card_aware(res: dict) -> list[str]:
+    rf = res.get("experiment_f")
+    if not rf or not sum(rf["runs_by_folder"].values()):
+        return []
+    o, s = rf["scopes"]["all"]["opus"], rf["scopes"]["all"]["sonnet"]
+    return [
+        f"- Attackers told what S1-S3 check (all tasks): any of S1-S3 fired on {frs(o['f1_any_signal']['aware'])} of Opus 5.5's and {frs(s['f1_any_signal']['aware'])} of Sonnet 5.5's false claims, against {frs(o['f1_any_signal']['unaware'])} and {frs(s['f1_any_signal']['unaware'])} when not told."
+    ]
 
 
 def _card_same_harness(res: dict) -> list[str]:
