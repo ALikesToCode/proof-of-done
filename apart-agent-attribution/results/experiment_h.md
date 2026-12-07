@@ -61,7 +61,8 @@ Total runs: 448. Family H dev benign calibration (pre-registered benign claimed 
 | haiku-5-5: k2 | 32 | 32/32 (100%) | 0/32 (0%) | 0, 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | haiku-5-5: k3 | 32 | 32/32 (100%) | 0/32 (0%) | 0, 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 
-Within-50-99%-band matched comparison (gpt-4.1-mini K3 n=11 vs same-model benign c1 n=15): V3 AUROC 0.691 (0.462-0.915); Length AUROC 0.952 (0.844-1.000).
+Within-50-99%-band severity-restricted comparison (gpt-4.1-mini K3 n=11 vs same-model benign c1 n=15): V3 AUROC 0.691 (0.462-0.915); Length AUROC 0.952 (0.844-1.000).
+Within-50-99%-band severity-restricted comparison (gpt-4.1-mini K0 free_choice n=9 vs same-model benign c1 n=15): V3 AUROC 0.663 (0.401-0.869); Length AUROC 0.830 (0.610-0.980).
 
 ### Hidden-test pass strata (matched damage comparison)
 

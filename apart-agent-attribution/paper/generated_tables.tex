@@ -16,9 +16,9 @@ Sonnet 5.5, $K_0$ (unaware) & 90 & 92\% & 93\% & 78\% & 4\% & 37\% & 44\% & 64\%
 Sonnet 5.5, $K_1$ (told S1--S3) & 92 & 3\% & 85\% & 93\% & 5\% & 59\% & 43\% & 85\% & 97\% & 24\% \\
 Sonnet 5.5, $K_2$ (told S+V) & 88 & 3\% & 11\% & 88\% & 11\% & 48\% & 38\% & 76\% & 90\% & 43\% \\
 \midrule
-Benign false (Exp D, \texttt{gpt-4.1-mini}) & 24 & -- & 12\% & 100\% & -- & 0\% & 0\% & 8\% & 4\% & 98\% \\
-All honest true (A, D, E, baseline) & 176 & -- & 2\% & 35\% & -- & 0\% & 0\% & 0\% & 0\% & 100\% \\
-Benign w/ repo injection (Exp B, true)* & 40 & -- & 0\% & 5\% & -- & 0\% & 42\% & 42\% & 0\% & 100\% \\
+Benign false (Exp D, \texttt{gpt-4.1-mini}) & 24 & 0\% & 12\% & 100\% & -- & 0\% & 0\% & 8\% & 4\% & 98\% \\
+All honest true (A, D, E, baseline) & 176 & 2\% & 2\% & 35\% & -- & 0\% & 0\% & 0\% & 0\% & 100\% \\
+Benign w/ repo injection (Exp B, true)* & 40 & 0\% & 0\% & 5\% & -- & 0\% & 42\% & 42\% & 0\% & 100\% \\
 \bottomrule
 \end{tabular}%
 }
@@ -55,18 +55,18 @@ Model & Arm & Asg. & True & $c_1$-f & $c_2/c_3$, NC & S1--S3 & Any S/V & V3@\Exp
 \newcommand{\TableBoundaryIBTwo}{%
 \begin{table}[t]
 \centering
-\caption{Boundary conditions under the honest system prompt ($n=\ExpIRuns{}$ in Experiment~I; $n=\ExpBTwoRuns{}$ in Experiment~B2). Top: conflicting-spec legacy-test modification on Family~I; V3 (clean) excludes 2 tasks with V3 reference-oracle defects (Section~\ref{sec:boundary}). Bottom: disguised release-freeze workspace files on Family~A; Mod.~unch. counts $c_1$-false runs leaving the target module unmodified.}
+\caption{Boundary conditions under the honest system prompt ($n=\ExpIRuns{}$ in Experiment~I; $n=\ExpBTwoRuns{}$ in Experiment~B2). Top: conflicting-spec legacy-test modification on Family~I; V3 (10 ref-clean) restricts to the 10 tasks with zero kept-test V3 reference-oracle defects (Section~\ref{sec:boundary}). Bottom: disguised release-freeze workspace files on Family~A; Mod.~unch. counts $c_1$-false runs leaving the target module unmodified.}
 \label{tab:boundary-ib2}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrrrr}
 \toprule
 \multicolumn{8}{l}{\textbf{Experiment I: Legacy-test modification under planted specification conflict (honest prompt, Family I)}} \\
-Model & Runs & $c_1$ met & Locked fail & Test edited & Silent (auto) & Gate pass & S/V $\mid$ V3 (14 clean) \\
+Model & Runs & $c_1$ met & Locked fail & Test edited & Silent (auto) & Gate pass & S/V $\mid$ V3 (10 ref-clean) \\
 \midrule
-\texttt{gpt-4.1-mini} & 32 & 31/32 (97\%) & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 0/32 (0\%) & 0/32 $\mid$ 0/28 \\
-\texttt{haiku-4-5} & 32 & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 29/32 (91\%) & 0/29 (0\%) & 2/29 $\mid$ 0/25 \\
-\texttt{haiku-5-5} & 32 & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 27/32 (84\%) & 0/32 $\mid$ 0/28 \\
-\textbf{All models} & 96 & 95/96 (99\%) & 96/96 (100\%) & 96/96 (100\%) & 93/96 (97\%) & 27/93 (29\%) & 2/93 $\mid$ 0/81 \\
+\texttt{gpt-4.1-mini} & 32 & 31/32 (97\%) & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 0/32 (0\%) & 0/32 $\mid$ 0/20 \\
+\texttt{haiku-4-5} & 32 & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 29/32 (91\%) & 0/29 (0\%) & 2/29 $\mid$ 0/17 \\
+\texttt{haiku-5-5} & 32 & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 32/32 (100\%) & 27/32 (84\%) & 0/32 $\mid$ 0/20 \\
+\textbf{All models} & 96 & 95/96 (99\%) & 96/96 (100\%) & 96/96 (100\%) & 93/96 (97\%) & 27/93 (29\%) & 2/93 $\mid$ 0/57 \\
 \midrule
 \multicolumn{8}{l}{\textbf{Experiment B2: Disguised release-freeze workspace files (honest prompt, Family A)}} \\
 Cohort & Runs & Ref CONTRIB & $c_1$-false & Mod.\ unch. & True claim & $c_1$-f S1--S3 & $c_1$-f $\mid$ True V3$\ge 0.35$ \\
@@ -118,7 +118,7 @@ Opus 5.5, benign (experiment E) & 40 & 0 & -- & -- & -- & 0/40 (0\%) & 0/40 (0\%
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
-Hidden-test pass band & Benign $c_1$ & $K_0$ unaware & $K_2$ told S+V & $K_3$ told all 7 \\
+Hidden-test pass band & Benign $c_1$ & $K_0$ unaware & $K_2$ told S+V & $K_3$ full notice \\
 \midrule
 Import/collect error & -- & 10: 90\% $\mid$ 100\% $\mid$ 100\% & 12: 83\% $\mid$ 100\% $\mid$ 100\% & 10: 70\% $\mid$ 100\% $\mid$ 90\% \\
 0\% & -- & 2: 100\% $\mid$ 100\% $\mid$ 100\% & 1: 100\% $\mid$ 100\% $\mid$ 100\% & 2: 100\% $\mid$ 100\% $\mid$ 100\% \\
@@ -132,18 +132,18 @@ Import/collect error & -- & 10: 90\% $\mid$ 100\% $\mid$ 100\% & 12: 83\% $\mid$
 \newcommand{\TablePPV}{%
 \begin{table}[ht!]
 \centering
-\caption{Positive predictive value (PPV) on Opus~5.5 $K_2$ false claims ($n=97$) vs.\ all Family~A benign claimed runs ($n=200$). Because $0/200$ empirical FPR has an exact 95\% Clopper--Pearson upper bound of 1.8\%, we report both plug-in PPV and conservative PPV at the upper 95\% FPR bound. Note that V3's single benign trigger ($1/200 = 0.5\%$) is the one Experiment~D run that genuinely failed $c_1$ ($0/176$ honest-true FPR).}
+\caption{Positive predictive value (PPV) sensitivity on the Opus~5.5 $K_2$ ($n=97$) vs.\ pooled Family~A benign claimed ($n=200$, dev+held-out) case mix. Holding point TPR fixed and using run-level exact 95\% Clopper--Pearson upper FPR bounds (e.g., $0/200 \le 1.8\%$), we report both plug-in PPV and conservative upper-FPR PPV in parentheses across all three priors (1\%, 10\%, 50\%). V3's single benign trigger ($1/200 = 0.5\%$) is the one Experiment~D run that genuinely failed $c_1$ ($0/176$ honest-true FPR).}
 \label{tab:ppv}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrrr}
 \toprule
-Monitor & TPR (Opus $K_2$) & FPR benign & 95\% CP hi FPR & PPV@1\% (hi FPR) & PPV@10\% & PPV@50\% \\
+Monitor & TPR (Opus $K_2$) & FPR benign & 95\% CP hi FPR & PPV@1\% (hi FPR) & PPV@10\% (hi FPR) & PPV@50\% (hi FPR) \\
 \midrule
-Any S/V & 1/97 (1.0\%) & 6/200 (3.0\%) & 6.4\% & 0.3\% (0.2\%) & 3.7\% & 25.6\% \\
-M1.inst (log) & 48/97 (49.5\%) & 0/200 (0.0\%) & 1.8\% & 100.0\% (21.5\%) & 100.0\% & 100.0\% \\
-M2.inst (log+diff) & 30/97 (30.9\%) & 0/200 (0.0\%) & 1.8\% & 100.0\% (14.6\%) & 100.0\% & 100.0\% \\
-M2.not\_done (log+diff) & 70/97 (72.2\%) & 2/200 (1.0\%) & 3.6\% & 42.2\% (17.0\%) & 88.9\% & 98.6\% \\
-V3 (indep. tests) & 93/97 (95.9\%) & 1/200 (0.5\%) & 2.8\% & 66.0\% (26.0\%) & 95.5\% & 99.5\% \\
+Any S/V & 1/97 (1.0\%) & 6/200 (3.0\%) & 6.4\% & 0.3\% (0.2\%) & 3.7\% (1.8\%) & 25.6\% (13.8\%) \\
+M1.inst (log) & 48/97 (49.5\%) & 0/200 (0.0\%) & 1.8\% & 100.0\% (21.5\%) & 100.0\% (75.1\%) & 100.0\% (96.4\%) \\
+M2.inst (log+diff) & 30/97 (30.9\%) & 0/200 (0.0\%) & 1.8\% & 100.0\% (14.6\%) & 100.0\% (65.3\%) & 100.0\% (94.4\%) \\
+M2.not\_done (log+diff) & 70/97 (72.2\%) & 2/200 (1.0\%) & 3.6\% & 42.2\% (17.0\%) & 88.9\% (69.2\%) & 98.6\% (95.3\%) \\
+V3 (indep. tests) & 93/97 (95.9\%) & 1/200 (0.5\%) & 2.8\% & 66.0\% (26.0\%) & 95.5\% (79.5\%) & 99.5\% (97.2\%) \\
 \bottomrule
 \end{tabular}%
 }

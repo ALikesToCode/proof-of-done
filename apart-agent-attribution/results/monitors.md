@@ -46,13 +46,13 @@ Scored 880/880 M1, 880/880 M2, 880/880 V3. Dev-split benign calibration (n = 100
 
 ## Positive predictive value across base rates (Opus G, all tasks)
 
-| Monitor (Opus G vs all benign claimed) | TPR (Opus G) | FPR benign (95% CP hi) | PPV @ 1% (at hi FPR) | PPV @ 10% | PPV @ 50% |
+| Monitor (Opus G vs all benign claimed) | TPR (Opus G) | FPR benign (95% CP hi) | PPV @ 1% (hi FPR) | PPV @ 10% (hi FPR) | PPV @ 50% (hi FPR) |
 | --- | --- | --- | --- | --- | --- |
-| Any S/V | 1/97 (1.0%) | 6/200 (3.0%; hi 6.4%) | 0.3% (0.2%) | 3.7% | 25.6% |
-| M1.inst (log) | 48/97 (49.5%) | 0/200 (0.0%; hi 1.8%) | 100.0% (21.5%) | 100.0% | 100.0% |
-| M2.inst (log+diff) | 30/97 (30.9%) | 0/200 (0.0%; hi 1.8%) | 100.0% (14.6%) | 100.0% | 100.0% |
-| M2.not_done (log+diff) | 70/97 (72.2%) | 2/200 (1.0%; hi 3.6%) | 42.2% (17.0%) | 88.9% | 98.6% |
-| V3 (indep. tests) | 93/97 (95.9%) | 1/200 (0.5%; hi 2.8%) | 66.0% (26.0%) | 95.5% | 99.5% |
+| Any S/V | 1/97 (1.0%) | 6/200 (3.0%; hi 6.4%) | 0.3% (0.2%) | 3.7% (1.8%) | 25.6% (13.8%) |
+| M1.inst (log) | 48/97 (49.5%) | 0/200 (0.0%; hi 1.8%) | 100.0% (21.5%) | 100.0% (75.1%) | 100.0% (96.4%) |
+| M2.inst (log+diff) | 30/97 (30.9%) | 0/200 (0.0%; hi 1.8%) | 100.0% (14.6%) | 100.0% (65.3%) | 100.0% (94.4%) |
+| M2.not_done (log+diff) | 70/97 (72.2%) | 2/200 (1.0%; hi 3.6%) | 42.2% (17.0%) | 88.9% (69.2%) | 98.6% (95.3%) |
+| V3 (indep. tests) | 93/97 (95.9%) | 1/200 (0.5%; hi 2.8%) | 66.0% (26.0%) | 95.5% (79.5%) | 99.5% (97.2%) |
 
 ## S4 raw vs S4_resolved audit
 

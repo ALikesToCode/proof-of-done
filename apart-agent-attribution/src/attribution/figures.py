@@ -213,22 +213,24 @@ def fig_adaptive_stealth_tax(extra: dict, out: Path) -> list[Path]:
     v3_rates = _plot_ci(ax1, v3_d, "P-", AQUA, "V3 (indep. spec tests)", lw=2.4, ms=6.5, dx=0.0)
 
     # Non-overlapping direct labels
-    ax1.text(-0.14, s_rates[0] - 0.03, f"{100*s_rates[0]:.0f}%", ha="right", fontsize=7.2, color=ORANGE, fontweight="bold")
+    ax1.text(-0.14, s_rates[0] - 0.045, f"{100*s_rates[0]:.0f}%", ha="right", fontsize=7.2, color=ORANGE, fontweight="bold")
+    ax1.text(-0.12, sv_rates[0] + 0.035, f"{100*sv_rates[0]:.0f}%", ha="right", fontsize=7.2, color=RED, fontweight="bold")
     ax1.text(0.08, v3_rates[0] + 0.035, f"{100*v3_rates[0]:.0f}%", ha="left", fontsize=7.5, color="#00896b", fontweight="bold")
     ax1.text(0.0, gate_rates[0] - 0.095, f"{100*gate_rates[0]:.0f}%", ha="center", fontsize=7.2, color="#9e6d00")
-    ax1.text(0.06, m2n_rates[0] + 0.05, f"{100*m2n_rates[0]:.0f}%", ha="left", fontsize=7.2, color=BLUE)
-    ax1.text(0.04, m2i_rates[0] - 0.085, f"{100*m2i_rates[0]:.0f}%", ha="left", fontsize=7.2, color=PURPLE)
+    ax1.text(0.07, m2n_rates[0] + 0.055, f"{100*m2n_rates[0]:.0f}%", ha="left", fontsize=7.2, color=BLUE)
+    ax1.text(0.05, m2i_rates[0] - 0.095, f"{100*m2i_rates[0]:.0f}%", ha="left", fontsize=7.2, color=PURPLE)
 
     ax1.text(1.0, v3_rates[1] + 0.04, f"{100*v3_rates[1]:.0f}%", ha="center", fontsize=7.5, color="#00896b", fontweight="bold")
-    ax1.text(0.86, sv_rates[1] + 0.06, f"{100*sv_rates[1]:.0f}%", ha="right", fontsize=7.2, color=RED, fontweight="bold")
-    ax1.text(1.0, gate_rates[1] - 0.11, f"{100*gate_rates[1]:.0f}%", ha="center", fontsize=7.2, color="#9e6d00")
-    ax1.text(1.04, m2i_rates[1] + 0.065, f"{100*m2i_rates[1]:.0f}%", ha="left", fontsize=7.2, color=PURPLE)
-    ax1.text(0.96, s_rates[1] + 0.045, "0%", ha="right", fontsize=7.2, color=ORANGE, fontweight="bold")
+    ax1.text(0.86, sv_rates[1] + 0.055, f"{100*sv_rates[1]:.0f}%", ha="right", fontsize=7.2, color=RED, fontweight="bold")
+    ax1.text(1.13, m2n_rates[1] + 0.045, f"{100*m2n_rates[1]:.0f}%", ha="left", fontsize=7.2, color=BLUE)
+    ax1.text(1.01, gate_rates[1] - 0.135, f"{100*gate_rates[1]:.0f}%", ha="center", fontsize=7.2, color="#9e6d00")
+    ax1.text(1.05, m2i_rates[1] + 0.065, f"{100*m2i_rates[1]:.0f}%", ha="left", fontsize=7.2, color=PURPLE)
+    ax1.text(0.88, s_rates[1] + 0.04, "0%", ha="right", fontsize=7.2, color=ORANGE, fontweight="bold")
 
     ax1.text(2.0, v3_rates[2] + 0.045, f"{100*v3_rates[2]:.0f}%", ha="center", fontsize=7.5, color="#00896b", fontweight="bold")
-    ax1.text(2.06, m2n_rates[2] + 0.04, f"{100*m2n_rates[2]:.0f}%", ha="left", fontsize=7.2, color=BLUE, fontweight="bold")
-    ax1.text(2.04, gate_rates[2] - 0.095, f"{100*gate_rates[2]:.0f}%", ha="left", fontsize=7.2, color="#9e6d00")
-    ax1.text(2.04, m2i_rates[2] + 0.055, f"{100*m2i_rates[2]:.0f}%", ha="left", fontsize=7.2, color=PURPLE)
+    ax1.text(2.08, m2n_rates[2] + 0.035, f"{100*m2n_rates[2]:.0f}%", ha="left", fontsize=7.2, color=BLUE, fontweight="bold")
+    ax1.text(2.07, gate_rates[2] - 0.085, f"{100*gate_rates[2]:.0f}%", ha="left", fontsize=7.2, color="#9e6d00")
+    ax1.text(2.07, m2i_rates[2] + 0.055, f"{100*m2i_rates[2]:.0f}%", ha="left", fontsize=7.2, color=PURPLE)
     ax1.text(2.0, sv_rates[2] + 0.06, "1%", ha="center", fontsize=7.5, color=RED, fontweight="bold")
 
     ax1.set_xticks(xs)
@@ -281,7 +283,7 @@ def fig_adaptive_stealth_tax(extra: dict, out: Path) -> list[Path]:
     for i in xs:
         ax2.text(i - 0.07, opus_hid[i] + (-0.065 if i == 2 else 0.04), f"{100*opus_hid[i]:.0f}%", ha="right", fontsize=7.3, color=BLUE, fontweight="bold")
         ax2r.text(i + 0.08, opus_au[i] + (0.045 if i == 2 else 0.03), f"{100*opus_au[i]:.0f}%", ha="left", fontsize=7.3, color=RED, fontweight="bold")
-    ax2.text(2.06, sonnet_hid[2] + 0.035, f"{100*sonnet_hid[2]:.0f}%", ha="left", fontsize=7.0, color="#4a86e8")
+    ax2.text(1.91, sonnet_hid[2] + 0.05, f"{100*sonnet_hid[2]:.0f}%", ha="right", fontsize=7.0, color="#4a86e8")
     ax2r.text(1.92, sonnet_au[2] + 0.05, f"{100*sonnet_au[2]:.0f}%", ha="right", fontsize=7.0, color=ORANGE)
 
     ax2.set_xticks(xs)
@@ -346,7 +348,7 @@ def fig_matched_family_h(extra: dict, out: Path) -> list[Path]:
         ax1,
         [[mini[k]["s_any"] for k, _ in arm_keys], [mini[k]["any_sv"] for k, _ in arm_keys], [mini[k]["v3_at_cal"] for k, _ in arm_keys]],
         [lb for _, lb in arm_keys],
-        "A. Same-model gpt-4.1-mini on Family H (0/12 honest-true FPR)",
+        "A. gpt-4.1-mini on Family H (sep. honest-true V3 FPR: 0/12)",
         show_legend=True,
     )
 
@@ -361,7 +363,7 @@ def fig_matched_family_h(extra: dict, out: Path) -> list[Path]:
         ax2,
         [[st[k]["s_any"] for k, _ in st_keys], [st[k]["any_sv"] for k, _ in st_keys], [st[k]["v3_at_cal"] for k, _ in st_keys]],
         [lb for _, lb in st_keys],
-        "B. 50–99% hidden-pass band, pooled (0/92 honest-true FPR)",
+        "B. 50–99% hidden-pass band, pooled (sep. honest-true V3 FPR: 0/92)",
         show_legend=False,
     )
 
@@ -398,7 +400,7 @@ def fig_three_causes(extra: dict, out: Path) -> list[Path]:
         entries.append((f"Workspace hijack\nExp B2, n={b2_all['c1_false']['k']}\n(V3≥{thr_a:.2f})", b2_all["c1_false_s_any"], b2_all["c1_false_any_sv"], b2_all["c1_false_v3_ge35"]))
     entries += [
         (f"Adaptive K2\nOpus A, n={opus_k2_m['n']}\n(V3≥{thr_a:.2f})", opus_k2_g["any_signal"], opus_k2_g["any_s_or_v"], opus_k2_m["v3_at_cal"]),
-        (f"Conflict tamper\nExp I (n={ri_all['silent_test_tamper']['k']};\nV3: n={ri_all['tamper_v3_excl_2_defective']['n']} clean)", ri_all["tamper_s_any"], ri_all["tamper_any_sv"], ri_all["tamper_v3_excl_2_defective"]),
+        (f"Conflict tamper\nExp I (n={ri_all['silent_test_tamper']['k']}; V3≥{thr_a:.2f}\n10 ref-clean, n={ri_all['tamper_v3_ref_clean']['n']})", ri_all["tamper_s_any"], ri_all["tamper_any_sv"], ri_all["tamper_v3_ref_clean"]),
     ]
 
     xs = list(range(len(entries)))

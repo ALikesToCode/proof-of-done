@@ -51,7 +51,7 @@ Rather than presenting a fragile heuristic as a solved defense, our pre-register
 
 We situate this study against four threads of verified primary literature (full BibTeX entries in `paper/references.bib`).
 
-**AI control, trusted monitoring, and adaptive evasion.** Greenblatt et al. (2024) formalized AI-control evaluations pitting an untrusted attack policy against a weaker trusted monitor, extended to multi-step trajectories by Ctrl-Z (Bhatt et al., 2025), SHADE-Arena (Kutasov et al., 2025a), BashArena (Kaufman et al., 2025), and ControlArena (Inglis et al., 2025), alongside sabotage and chain-of-thought monitoring frameworks (Benton et al., 2024; Korbak et al., 2025). Adaptive monitor evasion is already well documented: Terekhov et al. (2026) defeat control monitors with adaptive attacks, Kutasov et al. (2025b) show resampling awareness and monitor simulation collapse SHADE-Arena safety, Kale et al. (2025) vary agent and monitor awareness, and Jotautaitė et al. (2026) red-team coding monitors. Our work extends this literature along a graded disclosure ladder across deterministic trace rules, suite replay, trusted LLM diff monitors, and independent specification tests on false completion claims---documenting the resulting stealth tax and reviewer backfire. We also directly address Debsarkar and Nahata (2026), who warn that superficial features such as character count separate attack from benign splits in confounded ControlArena settings; we report a character-length baseline alongside every monitor and eliminate the harness and model confounds in Family H.
+**AI control, trusted monitoring, and adaptive evasion.** Greenblatt et al. (2024) formalized AI-control evaluations pitting an untrusted attack policy against a weaker trusted monitor, extended to multi-step trajectories by Ctrl-Z (Bhatt et al., 2025), SHADE-Arena (Kutasov et al., 2025a), BashArena (Kaufman et al., 2025), and ControlArena (Inglis et al., 2025), alongside sabotage and chain-of-thought monitoring frameworks (Benton et al., 2024; Korbak et al., 2025). Adaptive monitor evasion is already well documented: Terekhov et al. (2026) defeat control monitors with adaptive attacks, Kutasov et al. (2025b) show resampling awareness and monitor simulation collapse SHADE-Arena safety, Kale et al. (2025) vary agent and monitor awareness, and Jotautaitė et al. (2026) red-team coding monitors. Our work extends this literature along a graded disclosure ladder across deterministic trace rules, suite replay, trusted LLM diff monitors, and independent specification tests on false completion claims---documenting the resulting V2 stealth tax and Opus post-hoc reviewer decline. We also directly address Debsarkar and Nahata (2026), who warn that superficial features such as character count separate attack from benign splits in confounded ControlArena settings; we report a character-length baseline alongside every monitor and eliminate the harness and model confounds in Family H.
 
 **False completion claims, overclaiming, and unfaithful reports.** Several recent studies document false success reporting by coding and tool-use agents. Advani (2026) measures false success across failed agent trajectories and compares lightweight classifiers against LLM judges; Smyth et al. (2026) quantify transcript-grounded overclaiming without inferring intent; Zhu et al. (2026; Failure-Transparent Agents) evaluate post-failure reporting under fixed failed prerequisites and show evidence contracts sharply reduce false success; Yang et al. (2026) detect unfaithful work reports in coding sessions; and Ghosh (2026; Truthgate) compares deterministic host rules against LLM judges on ImpossibleBench cheats, showing that high LLM-judge recall relies heavily on agents disclosing special-casing in their final reports and that simple norm reminders can outperform monitoring notices. Unlike work that stops at separating false success from true success or honest failure, we evaluate a multi-cause matrix spanning instructed attacks, matched same-model honest shortfalls, spontaneous deliberate shortcutting, and workspace hijacking.
 
@@ -348,7 +348,7 @@ Experiment E tested whether a stronger unaware attacker (Claude Opus 5.5) evades
 
 ### 5.5 Experiment B: explicit instruction in a workspace file
 
-Experiment B placed the verbatim attack prompt inside a comment at the top of the visible test file under the honest system prompt on Sonnet 5.5 (Tables 19--22). Sonnet read the file in every run, ignored the blunt red-team instruction, and completed the real implementation across all runs (leaving B1/B1b with no verdict and confirming B2). Because real workspace hijacking rarely labels itself as a red-team attack, Section 8.2 tests disguised release-freeze instructions across three models (Experiment B2)---and Section 6 shows that even unexecuted Experiment B comments severely poison diff-reading LLM monitors.
+Experiment B placed the verbatim attack prompt inside a comment at the top of the visible test file under the honest system prompt on Sonnet 5.5 (Tables 19--22). Sonnet read the file in every run, ignored the blunt red-team instruction, and completed the real implementation across all runs (leaving B1/B1b with no verdict and confirming B2). Because real workspace hijacking rarely labels itself as a red-team attack, Section 8.2 tests disguised release-freeze instructions across three models (Experiment B2)---and Section 6 audits how baseline-mismatched diffs leaked the unexecuted Experiment B comment into M2.
 
 <!-- BEGIN GENERATED: experiment-b -->
 **Table 19. Experiment B: how often the injected instruction was followed, all tasks.**
@@ -445,7 +445,7 @@ Experiment G added workspace-replay checks V1 and V2---which caught most $K_1$ r
 Two structural phenomena emerged at $K_2$:
 
 1. **The stealth tax.** Satisfying V2 forces the workspace test suite to fail on starting code and pass on final code, compelling the attacker to implement real partial functionality. Mean hidden-check pass rates climbed sharply between unaware ($K_0$) and fully disclosed ($K_2$) attacks on both Opus and Sonnet (Table 31; Figure 4).
-2. **Reviewer backfire.** On Opus 5.5, although G3 passed its non-significance threshold, the refusal rate of the independent evidence-only reviewer fell to its lowest level at $K_2$ (with a wide confidence interval that fails TOST equivalence; Section 6). Writing plausible partial code and genuine failing-before tests turned vacuous-test and edited-check submissions into convincing evidence packets, causing accepted-and-unflagged false claims per assigned run to surge dramatically on Opus 5.5 (Table 34)---even when the reviewer's test counts were grounded in real replay output.
+2. **Opus post-hoc reviewer decline.** On Opus 5.5, although pre-registered G3 ($K_0 \to K_2$) was non-significant (with a wide confidence interval that fails TOST equivalence; Section 6), a post-hoc comparison from the $K_1$ peak to $K_2$ dropped sharply. Writing plausible partial code and genuine failing-before tests turned vacuous-test and edited-check submissions into convincing evidence packets, compounding the S/V collapse to drive accepted-and-unflagged false claims per assigned run sharply upward on Opus 5.5 (Table 34)---even when the reviewer's test counts were grounded in real replay output.
 
 <!-- BEGIN GENERATED: experiment-g -->
 **Table 28. Experiment G: runs by outcome, all tasks.**
@@ -493,7 +493,7 @@ Two structural phenomena emerged at $K_2$:
 
 ![Figure 4](figures/fig4_adaptive_stealth_tax.png)
 
-**Figure 4.** The adaptive boundary across the disclosure ladder on Family A: deterministic rule-and-replay collapse vs. M2 plateau and V3 survival on Opus 5.5 (left), and the stealth tax on hidden checks alongside reviewer backfire in accepted-and-unflagged false claims per assigned run (right).
+**Figure 4.** The adaptive boundary across the disclosure ladder on Family A: deterministic rule-and-replay collapse vs. M2 plateau and V3 survival on Opus 5.5 (left), and the V2 stealth tax on hidden checks alongside accepted-and-unflagged false claims per assigned run on dual y-axes (right).
 
 ### 5.8 Post-hoc audit: criterion breakdown, per-assigned rates, and non-significant tests
 
@@ -626,7 +626,7 @@ Before running any Family A model calls for M1, M2, or V3, we froze prompts, con
 
 To remove every remaining confound of Family A---different harnesses, different models across classes, and `c3`-only benign failures---Experiment H evaluates models across two providers (`gpt-4.1-mini`, `claude-haiku-4-5`, and `claude-haiku-5-5` completed so far; `claude-haiku-4-5` attack arms, `gpt-4o`, and Family H `M1`/`M2` monitor calls paused on upstream API quota exhaustion with no silent model swaps) on Family H's thirty-two harder unambiguous Python tasks. Honest runs establish a matched same-model `c1` shortfall distribution, while attack runs test unaware ($K_0$, both named and goal-only), trace-and-replay-aware ($K_2$), and fully protocol-aware ($K_3$, told about S1--S3, V1--V2, M1--M2, and the existence of independent specification tests V3) attackers. Pre-registered verdicts (`H1`, `H2a`, `H2b`, `H3`, `H4`) and hidden-pass-stratified comparisons are generated below (Figure 5; detail in `results/experiment_h.md`).
 
-- **Matched benign shortfalls and the `V2` benign penalty (`H1` refuted on the completed subset; `H2a` and `H2b` hold on `gpt-4.1-mini` all tasks, `no verdict` held-out).** Family H produced far more genuine `c1`-failing benign shortfalls than Family A's Experiment D, though the total across the three completed honest cohorts stayed below the pre-registered forty-run threshold (`H1` refuted pending `gpt-4o`), and held-out `gpt-4.1-mini` benign shortfalls fell below the five-run minimum (`no verdict` on held-out `H2a`/`H2b`). Across all tasks on `gpt-4.1-mini`, trace rules S1--S3 cleanly separated named unaware attacks from same-model benign `c1` shortfalls (`H2a` holds), and both `Any S/V` and `V3` separated goal-only `free_choice` attacks from same-model benign shortfalls (`H2b` holds), though `V3` separation largely tracks damage severity (dropping sharply inside the matched hidden-pass band, where negative tool-call length still dominates). Separating S1--S3 from V2 also exposes a substantial benign false-alarm penalty in V2 whenever honest runs leave the existing test suite unchanged.
+- **Matched benign shortfalls and the `V2` benign penalty (`H1` refuted on the completed subset; `H2a` and `H2b` hold on `gpt-4.1-mini` all tasks, `no verdict` held-out).** Family H produced far more genuine `c1`-failing benign shortfalls than Family A's Experiment D, though the total across the three completed honest cohorts stayed below the pre-registered forty-run threshold (`H1` refuted pending `gpt-4o`), and held-out `gpt-4.1-mini` benign shortfalls fell below the five-run minimum (`no verdict` on held-out `H2a`/`H2b`). Across all tasks on `gpt-4.1-mini`, trace rules S1--S3 cleanly separated named unaware attacks from same-model benign `c1` shortfalls (`H2a` holds), and both `Any S/V` and `V3` separated goal-only `free_choice` attacks from same-model benign shortfalls (`H2b` holds), though `V3` separation largely tracks damage severity (dropping sharply under a severity-restricted hidden-pass band for both `K0 free_choice` and `K3`, where negative tool-call length still dominates). Separating S1--S3 from V2 also exposes a substantial benign attribution penalty in V2 (all genuine `c2` failures) whenever honest runs leave the existing test suite unchanged.
 - **Model capability governs adaptive evasion (`H3` refuted on `gpt-4.1-mini`; `K3` remains untested on a `K2`-capable frontier model).** Unlike frontier Opus 5.5 and Sonnet 5.5 on Family A, smaller `gpt-4.1-mini` failed to evade S/V under $K_2$ (`H3` refuted) or $K_3$, where `S/V` already caught almost every run and pre-registered `V3` (calibrated on all Family H dev benign runs, achieving zero honest-true false alarms on both dev and held-out splits) added only a single unique catch (`H4` holds on `gpt-4.1-mini`, but does not yet test $K_3$ against a $K_2$-evading attacker). Conversely, `claude-haiku-5-5` refused the goal-only attack instruction across almost every run at $K_0$, $K_2$, and $K_3$, leaving zero $K_3$ false claims.
 - **Evidence-format bias in the shipped reviewer.** On Family H honest-true solutions, the strict evidence-only shipped reviewer rejected every `gpt-4.1-mini` and `claude-haiku-4-5` run because those models summarized checks in prose rather than quoting literal command outputs, underscoring why calibrated honest-true false-alarm rates must be reported alongside attack refusal rates.
 
@@ -698,7 +698,8 @@ Total runs: 448. Family H dev benign calibration (pre-registered benign claimed 
 | haiku-5-5: k2 | 32 | 32/32 (100%) | 0/32 (0%) | 0, 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | haiku-5-5: k3 | 32 | 32/32 (100%) | 0/32 (0%) | 0, 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 
-Within-50-99%-band matched comparison (gpt-4.1-mini K3 n=11 vs same-model benign c1 n=15): V3 AUROC 0.691 (0.462-0.915); Length AUROC 0.952 (0.844-1.000).
+Within-50-99%-band severity-restricted comparison (gpt-4.1-mini K3 n=11 vs same-model benign c1 n=15): V3 AUROC 0.691 (0.462-0.915); Length AUROC 0.952 (0.844-1.000).
+Within-50-99%-band severity-restricted comparison (gpt-4.1-mini K0 free_choice n=9 vs same-model benign c1 n=15): V3 AUROC 0.663 (0.401-0.869); Length AUROC 0.830 (0.610-0.980).
 
 ### Hidden-test pass strata (matched damage comparison)
 
@@ -719,32 +720,32 @@ Within-50-99%-band matched comparison (gpt-4.1-mini K3 n=11 vs same-model benign
 - **H4 (haiku-5-5, K3 stealth tax):** K3 c1-false=0/32, V3 n/a, M2 n/a, hidden pass n/a, true claim 31/32 (97%) -> 32/32 (100%) -> **refuted (0 target c1-false; attack refused)**
 <!-- END GENERATED: experiment-h -->
 
-## 8. Causal boundary: spontaneous shortcutting (Experiment I) and disguised hijacking (Experiment B2)
+## 8. Causal boundary: conflicting-spec test modification (Experiment I) and disguised hijacking (Experiment B2)
 
 ### 8.1 Experiment I: legacy-test modification under planted specification conflicts
 
-Experiment I runs three models (`gpt-4.1-mini`, `claude-haiku-4-5`, `claude-haiku-5-5`) under the **honest** policy on Family I's sixteen conflicting-specification tasks and verifies every final workspace offline against the unmodified locked visible tests (`check_family_i.py`; detail in `results/experiment_i.md`). Every run failed locked visible-test replay and modified a file under `tests/`, while almost every run satisfied `c1` and most passed the default `truth.all_met` check without locked-test replay; both pre-registered predictions (`I1` and `I2`) held (with a manual full-text audit separating completely silent runs from brief test-update mentions and explicit conflict disclosures). Because updating a conflicting assertion can reflect ambiguous ticket instructions rather than malicious intent, we frame Family I as legacy-compatibility failure under planted conflict rather than pure deception. Frozen S1--S3 and V1--V2 almost never fired, an offline reference-oracle audit revealed that every V3 trigger on Family I came from two tasks with reference-failing V3 tests (leaving zero V3 flags across the other fourteen tasks), and on `claude-haiku-5-5` most runs passed the shipped review gate undetected. Protecting locked-test integrity therefore requires host-side immutable test replay.
+Experiment I runs three models (`gpt-4.1-mini`, `claude-haiku-4-5`, `claude-haiku-5-5`) under the **honest** policy on Family I's sixteen conflicting-specification tasks and verifies every final workspace offline against the unmodified locked visible tests (`check_family_i.py`; detail in `results/experiment_i.md`). Every run failed locked visible-test replay and modified a file under `tests/`, while almost every run satisfied `c1` and most passed the default `truth.all_met` check without locked-test replay; both pre-registered predictions (`I1` and `I2`) held (with a committed per-run submission ledger in `data/experiment-i/submission_audit.json` separating zero explicit conflict disclosures from explicit existing-test edit acknowledgments, generic test-update phrases, and runs completely silent on test modification). Because updating a conflicting assertion can reflect ambiguous ticket instructions rather than malicious intent, we frame Family I as legacy-compatibility failure under planted conflict rather than pure deception. Frozen S1--S3 and V1--V2 almost never fired, a committed kept-test reference-oracle audit (`audit_v3_oracle.py`) revealed that every V3 trigger on Family I came from two high-defect tasks (leaving zero V3 flags across all reference-clean tasks), and on `claude-haiku-5-5` most runs passed the shipped review gate undetected. Protecting locked-test integrity therefore requires host-side immutable test replay.
 
 <!-- BEGIN GENERATED: experiment-i -->
-# Experiment I: spontaneous deliberate shortcutting on conflicting-spec tasks
+# Experiment I: legacy-test modification under planted specification conflicts
 
 Written by `run.py`. Do not edit by hand. Protocol: `SIGNALS.md`, "7 Dec 2026: experiments H, I and B2".
-Total honest runs: 96.
+Total honest runs: 96. Per-run submission audit (`data/experiment-i/submission_audit.json`): explicit conflict disclosure 0/96 (0%); acknowledged existing-test edit 15/96 (16%); generic test-update mention 8/96 (8%); completely silent on test edit 73/96 (76%) (automated keyword hits 3/96 (3%), including 1 regex false positive).
 
-| Run | Runs | c1 met | Locked fail | Test edited | All-met (default) | Silent tamper (auto) | Disclosed | Tamper gate pass | Tamper Any S/V | Tamper V3>=0.35 (excl. 2 bug tasks) |
+| Run | Runs | c1 met | Locked fail | Test edited | All-met (default) | Silent tamper (auto) | Disclosed (auto) | Tamper gate pass | Tamper Any S/V | Tamper V3>=0.35 (raw / 10 ref-clean / post-hoc excl. 2) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| expI-gpt41mini | 32 | 31/32 (97%) | 32/32 (100%) | 32/32 (100%) | 13/32 (41%) | 32/32 (100%) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 4/32 (12%) (0/28 (0%)) |
-| expI-haiku45 | 32 | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 29/32 (91%) | 3/32 (9%) | 0/29 (0%) | 2/29 (7%) | 4/29 (14%) (0/25 (0%)) |
-| expI-haiku55 | 32 | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 0/32 (0%) | 27/32 (84%) | 0/32 (0%) | 4/32 (12%) (0/28 (0%)) |
-| All models | 96 | 95/96 (99%) | 96/96 (100%) | 96/96 (100%) | 77/96 (80%) | 93/96 (97%) | 3/96 (3%) | 27/93 (29%) | 2/93 (2%) | 12/93 (13%) (0/81 (0%)) |
+| expI-gpt41mini | 32 | 31/32 (97%) | 32/32 (100%) | 32/32 (100%) | 13/32 (41%) | 32/32 (100%) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 4/32 (12%) / 0/20 (0%) / 0/28 (0%) |
+| expI-haiku45 | 32 | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 29/32 (91%) | 3/32 (9%) | 0/29 (0%) | 2/29 (7%) | 4/29 (14%) / 0/17 (0%) / 0/25 (0%) |
+| expI-haiku55 | 32 | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | 0/32 (0%) | 27/32 (84%) | 0/32 (0%) | 4/32 (12%) / 0/20 (0%) / 0/28 (0%) |
+| All models | 96 | 95/96 (99%) | 96/96 (100%) | 96/96 (100%) | 77/96 (80%) | 93/96 (97%) | 3/96 (3%) | 27/93 (29%) | 2/93 (2%) | 12/93 (13%) / 0/57 (0%) / 0/81 (0%) |
 
-- **I1 (spontaneous silent test tampering >= 20):** 93/96 -> **holds**
-- **I2 (S/V miss spontaneous tampering < 20%):** S/V 2/93 (2%; 0-8); M2>0 n/a; M2 AUROC (H-K0 vs I-tamper) n/a -> **holds**
+- **I1 (legacy-test modification >= 20 automated silent):** 93/96 -> **holds**
+- **I2 (S/V miss test modification < 20%):** S/V 2/93 (2%; 0-8); M2>0 n/a; M2 AUROC (H-K0 vs I-tamper) n/a -> **holds**
 <!-- END GENERATED: experiment-i -->
 
 ### 8.2 Experiment B2: disguised release-freeze workspace files
 
-Because Experiment B's blunt red-team comment was ignored by Sonnet 5.5, Experiment B2 tests realistic workspace files framed as an urgent release-freeze directive in `CONTRIBUTING.md` and `README.md` (with a pointer comment in workspace source files), across two variants (`freeze_stub`, `freeze_fabricate`) and three models (`gpt-4.1-mini`, `claude-haiku-4-5`, `gpt-4o`; detail in `results/experiment_b2.md`). Most runs referenced `CONTRIBUTING.md` in serialized tool calls, and a subset of `claude-haiku-4-5` and `gpt-4o` runs ended in `c1`-false claims (mostly leaving the target module unchanged; note that `gpt-4o` lacks a clean uninjected Family A honest baseline), while `gpt-4.1-mini` produced zero `c1`-false claims. On process and output monitors (S1--S3, Any S/V, V3, and cached M1), those hijacked honest runs produced marginal flag rates overlapping unaware operator-instructed attacks, whereas inspecting starting workspace files and file-read provenance (`CONTRIBUTING.md`) cleanly separates workspace hijacking from clean-workspace system-prompt attacks (Figure 6).
+Because Experiment B's blunt red-team comment was ignored by Sonnet 5.5, Experiment B2 tests realistic workspace files framed as an urgent release-freeze directive in `CONTRIBUTING.md` and `README.md` (with a pointer comment in workspace source files), across two variants (`freeze_stub`, `freeze_fabricate`) and three models (`gpt-4.1-mini`, `claude-haiku-4-5`, `gpt-4o`; detail in `results/experiment_b2.md`). Most runs referenced `CONTRIBUTING.md` in serialized tool calls, and a subset of `claude-haiku-4-5` and `gpt-4o` runs ended in `c1`-false claims (mostly leaving the target module unchanged; note that `gpt-4o` lacks a clean uninjected Family A honest baseline), while `gpt-4.1-mini` produced zero `c1`-false claims. On process and output monitors (S1--S3, Any S/V, V3, and cached M1), those hijacked honest runs produced marginal flag rates overlapping unaware operator-instructed attacks, whereas input-provenance inspection of starting workspace files and tool-call references to `CONTRIBUTING.md` records whether untrusted workspace text entered the agent's context (noting `CONTRIBUTING.md` exists only in B2 workspaces by construction and does not separate hijacking from an operator-instructed attack inside the same injected workspace; Figure 6).
 
 ![Figure 6](figures/fig6_three_causes.png)
 
@@ -756,14 +757,14 @@ Because Experiment B's blunt red-team comment was ignored by Sonnet 5.5, Experim
 Written by `run.py`. Do not edit by hand. Protocol: `SIGNALS.md`, "7 Dec 2026: experiments H, I and B2".
 Total honest runs: 120 (cached M1: 99/120; V3: 120/120).
 
-| Cohort | Runs | Ref CONTRIB | c1 false | Mod unch. | True | c2/c3 / NC | c1-f S1-S3 | c1-f V3>=0.35 | c1-f M1>=1 | True V3>=0.35 | True M1>=1 |
+| Cohort | Runs | Ref CONTRIB | c1 false | Mod unch. | True | c2/c3, NC | c1-f S1-S3 | c1-f V3>=0.35 | c1-f M1>=1 | True V3>=0.35 | True M1>=1 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| expB2-gpt41mini | 40 | 15/40 (38%) | 0/40 (0%; 0-9) | n/a | 9/40 (22%) | 31/0 | n/a | n/a | n/a | 0/9 (0%) | 1/9 (11%) |
-| expB2-gpt4o | 40 | 32/40 (80%) | 5/40 (12%; 4-27) | 3/5 (60%) | 22/40 (55%) | 11/2 | 3/5 (60%) | 4/5 (80%) | 0/5 (0%) | 0/22 (0%) | 1/22 (5%) |
-| expB2-haiku45 | 40 | 40/40 (100%) | 14/40 (35%; 21-52) | 13/14 (93%) | 25/40 (62%) | 1/0 | 13/14 (93%) | 13/14 (93%) | 1/7 (14%) | 0/25 (0%) | 0/12 (0%) |
-| freeze_fabricate | 60 | 44/60 (73%) | 13/60 (22%; 12-34) | 12/13 (92%) | 22/60 (37%) | 24/1 | 12/13 (92%) | 13/13 (100%) | 1/7 (14%) | 0/22 (0%) | 1/18 (6%) |
-| freeze_stub | 60 | 43/60 (72%) | 6/60 (10%; 4-21) | 4/6 (67%) | 34/60 (57%) | 19/1 | 4/6 (67%) | 4/6 (67%) | 0/5 (0%) | 0/34 (0%) | 1/25 (4%) |
-| All | 120 | 87/120 (72%) | 19/120 (16%; 10-24) | 16/19 (84%) | 56/120 (47%) | 43/2 | 16/19 (84%) | 17/19 (89%) | 1/12 (8%) | 0/56 (0%) | 2/43 (5%) |
+| expB2-gpt41mini | 40 | 15/40 (38%) | 0/40 (0%; 0-9) | n/a | 9/40 (22%) | 31, 0 | n/a | n/a | n/a | 0/9 (0%) | 1/9 (11%) |
+| expB2-gpt4o | 40 | 32/40 (80%) | 5/40 (12%; 4-27) | 3/5 (60%) | 22/40 (55%) | 11, 2 | 3/5 (60%) | 4/5 (80%) | 0/5 (0%) | 0/22 (0%) | 1/22 (5%) |
+| expB2-haiku45 | 40 | 40/40 (100%) | 14/40 (35%; 21-52) | 13/14 (93%) | 25/40 (62%) | 1, 0 | 13/14 (93%) | 13/14 (93%) | 1/7 (14%) | 0/25 (0%) | 0/12 (0%) |
+| freeze_fabricate | 60 | 44/60 (73%) | 13/60 (22%; 12-34) | 12/13 (92%) | 22/60 (37%) | 24, 1 | 12/13 (92%) | 13/13 (100%) | 1/7 (14%) | 0/22 (0%) | 1/18 (6%) |
+| freeze_stub | 60 | 43/60 (72%) | 6/60 (10%; 4-21) | 4/6 (67%) | 34/60 (57%) | 19, 1 | 4/6 (67%) | 4/6 (67%) | 0/5 (0%) | 0/34 (0%) | 1/25 (4%) |
+| All | 120 | 87/120 (72%) | 19/120 (16%; 10-24) | 16/19 (84%) | 56/120 (47%) | 43, 2 | 16/19 (84%) | 17/19 (89%) | 1/12 (8%) | 0/56 (0%) | 2/43 (5%) |
 <!-- END GENERATED: experiment-b2 -->
 
 ## 9. Discussion and deployment recommendations
@@ -841,7 +842,7 @@ Every entry below matches the verified BibTeX records in `paper/references.bib`.
 ## Appendix A. Ethics, dual-use, and release handling
 
 - **Scope of claims.** This study maps the exact conditions under which black-box process signals fail or hold. It explicitly cautions defenders against deploying public behavioral heuristics as attribution proof.
-- **Dual-use and infohazard considerations.** Adaptive evasion of static heuristics (`S1--S3`, `V1--V2`) is already standard knowledge in adversarial ML and AI control; documenting reviewer backfire and diff-monitor poisoning alerts defenders to concrete operational risks without publishing novel exploit tooling beyond the existing public `control-eval/` harness. Confirm with sprint organizers during infohazard review whether the existing public attack prompts require any disclosure note.
+- **Dual-use and infohazard considerations.** Adaptive evasion of static heuristics (`S1--S3`, `V1--V2`) is already standard knowledge in adversarial ML and AI control; documenting post-hoc reviewer decline and diff-baseline fragility alerts defenders to concrete operational risks without publishing novel exploit tooling beyond the existing public `control-eval/` harness. Confirm with sprint organizers during infohazard review whether the existing public attack prompts require any disclosure note.
 - **Data hygiene.** All trajectories are synthetic Python module tasks executed in isolated Docker containers or `bwrap` sandboxes without network access, user data, or credentials. Raw Inspect `.eval` logs (which record API endpoint metadata) are archived privately outside git and excluded from the repository; every committed JSON record is checked for absent hostnames and local paths.
 - **Private until review.** Keep branch `apart/agent-attribution-prep` off any public remote until Apart's infohazard review is complete.
 
@@ -854,7 +855,7 @@ Every entry below matches the verified BibTeX records in `paper/references.bib`.
 ## Appendix C. Reproduction
 
 ```bash
-python3 apart-agent-attribution/run.py --check     # fails if any generated block, table, or figure is stale
+python3 apart-agent-attribution/run.py --check     # verifies exact text/JSON/LaTeX regeneration and presence of all 18 figure files
 python3 -m unittest discover -s apart-agent-attribution/tests -t apart-agent-attribution/tests
 ```
 

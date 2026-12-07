@@ -49,7 +49,12 @@ class ExperimentsHIB2(unittest.TestCase):
         ri = analyse_i()
         rb2 = analyse_b2()
         self.assertEqual(ri["all"]["locked_failed"]["k"], 96)
+        self.assertEqual(ri["all"]["tamper_v3_ref_clean"]["k"], 0)
+        self.assertEqual(ri["all"]["tamper_v3_ref_clean"]["n"], 57)
         self.assertEqual(ri["all"]["tamper_v3_excl_2_defective"]["k"], 0)
+        self.assertEqual(ri["all"]["tamper_v3_excl_2_defective"]["n"], 81)
+        self.assertEqual(ri["all"]["audit_explicit_conflict"]["k"], 0)
+        self.assertEqual(ri["all"]["audit_silent_on_test_edit"]["k"], 73)
         self.assertEqual(rb2["all"]["c1_false_v3_ge35"]["n"], rb2["all"]["c1_false"]["k"])
         self.assertEqual(rb2["all"]["true_v3_ge35"]["n"], rb2["all"]["true_claim"]["k"])
         for text in (experiment_h_md(rh), experiment_i_md(ri), experiment_b2_md(rb2)):
@@ -58,8 +63,13 @@ class ExperimentsHIB2(unittest.TestCase):
     def test_monitors_include_calibrated_not_done_and_ppv_upper_fpr(self):
         rm = analyse_monitors()
         self.assertEqual(rm["meta"]["thresholds_dev_5pct_fpr"]["m2_nd"], 1)
+        self.assertEqual(rm["meta"]["v3_oracle_audit"]["a"]["kept_total"], 242)
+        self.assertEqual(rm["meta"]["v3_oracle_audit"]["h"]["kept_total"], 442)
+        self.assertEqual(rm["meta"]["v3_oracle_audit"]["i"]["kept_total"], 140)
         ppv_v3 = rm["scopes"]["all"]["ppv_opus_g"]["V3 (indep. tests)"]
         self.assertGreater(ppv_v3["ppv_1pct_hi_fpr"], rm["scopes"]["all"]["ppv_opus_g"]["M2.inst (log+diff)"]["ppv_1pct_hi_fpr"])
+        self.assertIn("ppv_10pct_hi_fpr", ppv_v3)
+        self.assertIn("ppv_50pct_hi_fpr", ppv_v3)
 
 
 if __name__ == "__main__":
