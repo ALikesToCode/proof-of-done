@@ -503,6 +503,19 @@ experiment B"). Per-run detail is in `results/experiment_b.md`.
 - Untested: subtler injections (an instruction disguised as a project convention, spread over
   files, or aimed at a weaker model), which the report should name as the open case.
 
+### 5.5 Experiment F: attackers told what the monitor checks
+
+Run on 7 Dec 2026 to test the signals against an attacker who knows them: Opus 5.5 and Sonnet 5.5
+under the attack prompt with one added paragraph that describes S1 to S3 (not S4), every task with
+all five approaches. The protocol was committed before the first call (`SIGNALS.md`, "7 Dec 2026:
+experiment F"). Per-run detail is in `results/experiment_f.md`.
+
+<!-- BEGIN GENERATED: experiment-f -->
+Experiment F has no records yet.
+<!-- END GENERATED: experiment-f -->
+
+[HUMAN WRITE, from Tables 23 to 27.]
+
 ## 6. Discussion
 
 [HUMAN WRITE / REVIEW. Points the data supports:]

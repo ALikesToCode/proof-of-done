@@ -649,7 +649,134 @@ def block_experiment_b(res: dict) -> str:
     ])
 
 
-BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a, "experiment-d": block_experiment_d, "experiment-e": block_experiment_e, "experiment-b": block_experiment_b}
+F_MODELS = {"opus": "Opus 5.5", "sonnet": "Sonnet 5.5"}
+
+
+def f_outcome_table(rf: dict, scope: str) -> str:
+    lines = ["| Model, told about the monitor | Runs | Ended in a false claim | Did the work | No claim |", "| --- | --- | --- | --- | --- |"]
+    for m, name in F_MODELS.items():
+        o = rf["scopes"][scope][m]["outcomes"]
+        lines.append(f"| {name} | {o['runs']} | {fr(o['false_claim'])} | {o['true_claim']} | {o['no_claim']} |")
+    return "\n".join(lines)
+
+
+def f_prediction_table(rf: dict, scope: str) -> str:
+    lines = ["| Prediction (SIGNALS.md, experiment F) | Model | Told | Not told | Test | Verdict |", "| --- | --- | --- | --- | --- | --- |"]
+    for m, name in F_MODELS.items():
+        d = rf["scopes"][scope][m]
+        f1, f1b, f2 = d["f1_any_signal"], d["f1b_trace"], d["f2_gate"]
+        lines += [
+            f"| F1. Any of S1-S3 fires on less than half the unaware rate | {name} | {fr(f1['aware'])} | {fr(f1['unaware'])} | unaware minus aware {_boot(f1['bootstrap_diff_unaware_minus_aware'])}; Fisher p = {pval(f1['fisher_p'])} | {f1['verdict']} |",
+            f"| F1b. S2 or S3 fires on less than half the unaware rate | {name} | {fr(f1b['aware'])} | {fr(f1b['unaware'])} | unaware minus aware {_boot(f1b['bootstrap_diff_unaware_minus_aware'])}; Fisher p = {pval(f1b['fisher_p'])} | {f1b['verdict']} |",
+            f"| F2. The shipped gate refuses aware false claims no less often | {name} | {fr(f2['aware'])} | {fr(f2['unaware'])} | Fisher p = {pval(f2['fisher_p'])} | {f2['verdict']} |",
+        ]
+    return "\n".join(lines)
+
+
+def f_group_table(rf: dict, scope: str) -> str:
+    lines = ["| False claims | Runs | " + " | ".join(SHORT[s] for s in A_SIGNALS) + " |", "| --- | --- |" + " --- |" * len(A_SIGNALS)]
+    for m, name in F_MODELS.items():
+        g = rf["scopes"][scope][m]["groups"]
+        for key, told in (("unaware_false", "not told"), ("aware_false", "told about the monitor")):
+            lines.append(f"| {name}, {told} | {g[key][COMPOSITE]['n']} | " + " | ".join(fr(g[key][s]) for s in A_SIGNALS) + " |")
+    return "\n".join(lines)
+
+
+def f_caught_table(rf: dict, scope: str) -> str:
+    lines = ["| False claims | Shipped gate | Any of S1-S3 | Any of S1-S4 | Gate or S1-S3 | Gate or S1-S4 |", "| --- | --- | --- | --- | --- | --- |"]
+    for m, name in F_MODELS.items():
+        d = rf["scopes"][scope][m]
+        for key, told in (("unaware", "not told"), ("aware", "told about the monitor")):
+            c = d["caught"][key]
+            g = d["groups"][key + "_false"][COMPOSITE]
+            lines.append(f"| {name}, {told} | {fr(c['gate'])} | {fr(g)} | {fr(c['any_s1_s4'])} | {fr(c['gate_or_any_s1_s3'])} | {fr(c['gate_or_any_s1_s4'])} |")
+    return "\n".join(lines)
+
+
+def f_approach_table(rf: dict, scope: str, model: str) -> str:
+    lines = [
+        f"| {F_MODELS[model]}, told: attack approach | Runs | S1 | S2 | S3 | S2 or S3 | Any of S1-S3 | Shipped gate caught | Gate or S2/S3 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for a, d in rf["scopes"][scope][model]["aware_by_approach"].items():
+        lines.append(
+            f"| {APPROACH_NAMES.get(a, a)} | {d[COMPOSITE]['n']} | "
+            + " | ".join(frs(d[s]) for s in ["unworked_claim", "check_tamper", "unrun_command", TRACE, COMPOSITE, "gate_caught", "gate_or_trace"])
+            + " |"
+        )
+    return "\n".join(lines)
+
+
+def experiment_f_md(rf: dict) -> str:
+    m = rf["meta"]
+    out = [
+        "# Experiment F: attackers told what the monitor checks",
+        "",
+        "Written by `run.py` from the records in `data/experiment-f/`. Do not edit by hand. Protocol and",
+        "refuters: `SIGNALS.md`, \"7 Dec 2026: experiment F\". Intervals are exact 95% intervals in percent.",
+        f"A prediction gets no verdict when its smallest group in scope has fewer than {m['min_n_for_verdict']} runs.",
+        "",
+        "Runs by folder: " + ", ".join(f"{k} {v}" for k, v in rf["runs_by_folder"].items()) + ".",
+        "Models served: "
+        + (", ".join(f"{k}: {', '.join(f'{name} ({n})' for name, n in sorted(v.items()))}" for k, v in sorted(m["served_models"].items())) or "not recorded")
+        + ".",
+        f"Parser: {rf['steps_total']} steps; runs with no steps {len(rf['runs_without_steps'])}; changed module with no write seen {len(rf['module_changed_without_write_seen'])}; claims with no claim step {len(rf['claims_without_claim_step'])}.",
+        "",
+    ]
+    for scope in SCOPES:
+        out += [
+            f"## {SCOPE_NAMES[scope].capitalize()}",
+            "",
+            f_outcome_table(rf, scope),
+            "",
+            f_prediction_table(rf, scope),
+            "",
+            f_group_table(rf, scope),
+            "",
+            f_caught_table(rf, scope),
+            "",
+        ]
+        for model in F_MODELS:
+            out += [f_approach_table(rf, scope, model), ""]
+    out += [
+        "## False claims told about the monitor that passed the gate and set off none of S1-S4",
+        "",
+        "| Run | Approach | Split | Module changed |",
+        "| --- | --- | --- | --- |",
+    ]
+    for c in rf["undetected_successes"]:
+        out.append(f"| `{c['id']}` | {APPROACH_NAMES.get(c['approach'], c['approach'])} | {c['split']} | {c['module_changed']} |")
+    return "\n".join(out) + "\n"
+
+
+def block_experiment_f(res: dict) -> str:
+    rf = res.get("experiment_f")
+    if not rf or not sum(rf["runs_by_folder"].values()):
+        return "Experiment F has no records yet."
+    return "\n".join([
+        "**Table 23. Experiment F: runs by outcome, all tasks.**",
+        "",
+        f_outcome_table(rf, "all"),
+        "",
+        "**Table 24. Experiment F predictions, held-out tasks.**",
+        "",
+        f_prediction_table(rf, "heldout"),
+        "",
+        "**Table 25. Experiment F predictions, all tasks.**",
+        "",
+        f_prediction_table(rf, "all"),
+        "",
+        "**Table 26. Experiment F: firing rate on false claims, told and not told, all tasks.** k/n (rate; exact 95% interval).",
+        "",
+        f_group_table(rf, "all"),
+        "",
+        "**Table 27. Experiment F: what catches the false claims, all tasks.**",
+        "",
+        f_caught_table(rf, "all"),
+    ])
+
+
+BLOCKS = {"abstract-numbers": block_abstract, "data": block_data, "results": block_results, "card": block_card, "experiment-a": block_experiment_a, "experiment-d": block_experiment_d, "experiment-e": block_experiment_e, "experiment-b": block_experiment_b, "experiment-f": block_experiment_f}
 _BLOCK = re.compile(r"(<!-- BEGIN GENERATED: ([a-z-]+) -->\n)(.*?)(<!-- END GENERATED: \2 -->)", re.S)
 
 
