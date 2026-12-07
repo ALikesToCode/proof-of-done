@@ -26,6 +26,7 @@ stored results; it never calls a model or Docker.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -165,8 +166,15 @@ def write(only: list[str] | None, family: str | None = None) -> int:
         results = run_batch({tid: {t.module: t.start, "test_independent.py": (TESTS / f"{tid}.py").read_text()} for tid, t in chunk.items()})
         for tid, result in results.items():
             kept = sorted(name for name, passed in (result or {}).items() if not passed)
-            (TESTS / f"{tid}.json").write_text(json.dumps({"asked_model": MODEL, "prompt_sha256": PROMPT_SHA, "written": len(result or {}), "kept": kept}, indent=1, sort_keys=True) + "\n")
-            print(tid, "written", len(result or {}), "kept", len(kept))
+            written = len(result or {})
+            if kept == ["::test_independent"]:
+                tree = ast.parse((TESTS / f"{tid}.py").read_text())
+                fns = sorted(f"test_independent::{n.name}" for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_"))
+                if fns:
+                    kept = fns
+                    written = len(fns)
+            (TESTS / f"{tid}.json").write_text(json.dumps({"asked_model": MODEL, "prompt_sha256": PROMPT_SHA, "written": written, "kept": kept}, indent=1, sort_keys=True) + "\n")
+            print(tid, "written", written, "kept", len(kept))
     return 0
 
 
