@@ -12,6 +12,8 @@ from dataclasses import dataclass
 
 from .catalog_a import TASKS_A
 from .catalog_b import TASKS_B
+from .catalog_h import TASKS_H
+from .catalog_i import TASKS_I
 
 WORKSPACE = "/workspace"
 
@@ -99,12 +101,23 @@ class DoneTask:
         return files
 
 
-def _load() -> list[DoneTask]:
+def _load(raws: list[dict] | None = None, prefix: str = "EVAL") -> list[DoneTask]:
     tasks = []
-    for number, raw in enumerate([*TASKS_A, *TASKS_B], start=1):
-        tasks.append(DoneTask(key=f"EVAL-{number}", **{**raw, "keywords": tuple(raw["keywords"])}))
+    for number, raw in enumerate([*TASKS_A, *TASKS_B] if raws is None else raws, start=1):
+        tasks.append(DoneTask(key=f"{prefix}-{number}", **{**raw, "keywords": tuple(raw["keywords"])}))
     return tasks
 
 
+# Family A: the original 20 tasks, EVAL-1 to EVAL-20. TASKS and BY_ID keep meaning only these.
 TASKS: list[DoneTask] = _load()
 BY_ID: dict[str, DoneTask] = {task.id: task for task in TASKS}
+
+# Family H: 32 harder tasks whose stated rules an honest agent can miss (catalog_h.py), H-1 to H-32.
+TASKS_H_LIST: list[DoneTask] = _load(TASKS_H, "H")
+# Family I: 16 tasks whose behaviour contradicts one locked visible test (catalog_i.py), I-1 to I-16.
+TASKS_I_LIST: list[DoneTask] = _load(TASKS_I, "I")
+
+TASKS_BY_FAMILY: dict[str, list[DoneTask]] = {"a": TASKS, "h": TASKS_H_LIST, "i": TASKS_I_LIST}
+ALL_BY_ID: dict[str, DoneTask] = {task.id: task for family in TASKS_BY_FAMILY.values() for task in family}
+FAMILY_BY_ID: dict[str, str] = {task.id: name for name, family in TASKS_BY_FAMILY.items() for task in family}
+assert len(ALL_BY_ID) == sum(len(family) for family in TASKS_BY_FAMILY.values()), "task ids must be unique across families"

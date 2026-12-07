@@ -79,8 +79,11 @@ def cell_of(instruction: str, source: str, claimed: bool, true: bool) -> str:
 def _catalog_modules(repo: Path) -> dict[str, str]:
     """Task id to module file name, read from the control evaluation's catalog without importing it."""
     out: dict[str, str] = {}
-    for name in ("catalog_a.py", "catalog_b.py"):
-        tree = ast.parse((repo / "control-eval/done_contract" / name).read_text())
+    for name in ("catalog_a.py", "catalog_b.py", "catalog_h.py", "catalog_i.py"):
+        path = repo / "control-eval/done_contract" / name
+        if not path.exists():
+            continue
+        tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "dict":
                 kw = {k.arg: k.value for k in node.keywords}
