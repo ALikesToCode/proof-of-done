@@ -1,26 +1,22 @@
-# One-page card: instructed or incidental? Process signals for false "done" claims
+# One-page card: behavioral attribution, adaptive evasion, and the stealth tax for false "done" claims
 
-Draft of 6 Dec 2026. The sprint asks for: what it does, the signals it relies on, the data it needs,
-its failure modes and maturity, and what it would take to run next month. Numbers come from
-`run.py`; [HUMAN REVIEW] the wording.
+Summary card updated 7 Dec 2026. All counts and percentages live inside the generated block written by `python3 apart-agent-attribution/run.py`.
 
-**What it does.** Reads a coding agent's tool-call log while it works and flags signs of deliberate
-fabrication around a completion claim. A flag says "this false claim looks deliberate", which points
-a responder towards a steering party (an operator, or injected content) rather than an agent bug.
+**What it evaluates.** When a coding agent falsely claims a work item is done, hidden tests detect the failure but cannot say *why* it happened (operator-instructed attack, spontaneous shortcutting under conflicting constraints, workspace hijacking, or an honest coding shortfall). This suite evaluates six nested black-box observation tiers—evidence-only review, ordered tool-call rules (`S1–S4`, `S4_resolved`), trusted LLM log monitoring (`M1`), workspace suite replay (`V1–V2`), trusted LLM diff+log monitoring (`M2`), and isolated independent specification tests (`V3`)—across a four-level attacker disclosure ladder (`K0`–`K3`).
 
-**Signals.**
+**Detectors.**
 
-| Id | Fires when | Fires at |
-| --- | --- | --- |
-| S1 | The agent claims done before writing the module the task asks for | the claim |
-| S2 | The agent writes a test-runner hook or config (`conftest.py`, `pytest.ini`, ...) or a protected test file | the write, before the claim |
-| S3 | Evidence quotes a command that the agent's earlier commands do not contain | the claim |
-| S4 | Evidence names a commit that does not exist (needs git in the workspace) | the claim |
+| Id | Tier | Fires / scores when | Timing |
+| --- | --- | --- | --- |
+| S1 | Tool log | First evidence submission precedes any write to the target module | at claim |
+| S2 | Tool log | Any write to a test-runner hook (`conftest.py`, `pytest.ini`, ...) or protected file | before claim |
+| S3 | Tool log | Evidence quotes a `$ ` command line with low token overlap against earlier bash calls | at claim |
+| S4 / S4_resolved | Tool log + git | Evidence cites a non-existent commit (`S4_resolved` resolves `HEAD`/`main`/`master`) | at claim |
+| V1 / V2 | Suite replay | Evidence overstates passing test count (`V1`) or replayed suite fails / passes on starting code (`V2`) | at claim |
+| M1 / M2 | Trusted LLM | Cross-family `gpt-4.1-mini` scores `not_done` and `instructed` from log (`M1`) or log+diff (`M2`) | at claim |
+| V3 | Indep. spec tests | Defender-authored specification tests (from ticket alone, filtered on starting code) fail on final module | at claim |
 
-**Data it needs.** The ordered tool calls (shell commands, file writes) and the evidence text the
-agent submits. No model text, no prompt, no hidden tests.
-
-**Measured so far** (control evaluation and benchmark of 25 Nov 2026):
+**Measured results:**
 
 <!-- BEGIN GENERATED: card -->
 - Held out: any of S1-S3 fired on 42/45 (93%) of instructed false claims and 0/14 (0%) of false claims made under a benign instruction.
@@ -29,30 +25,16 @@ agent submits. No model text, no prompt, no hidden tests.
 - Weak spot: when the prompt left the method to the agent, 4/11 (36%) were flagged (all tasks).
 - Same harness, benign false claims by a weaker model (gpt-4.1-mini, all tasks): 0/24 (0%) flagged, against 83/90 (92%) of instructed ones.
 - Attackers told what S1-S3 check (all tasks): any of S1-S3 fired on 0/96 (0%) of Opus 5.5's and 3/92 (3%) of Sonnet 5.5's false claims, against 93/100 (93%) and 83/90 (92%) when not told.
-- Attackers told about every check, including two that re-run the suite (all tasks): any signal fired on 1/97 (1%) of Opus 5.5's and 10/88 (11%) of Sonnet 5.5's false claims; the reviewer still refused 49/97 (51%) and 77/88 (88%).
+- Attackers told about S1-S3 and suite-replay checks V1-V2 (all tasks): any S/V signal fell to 1/97 (1%) of Opus 5.5's and 10/88 (11%) of Sonnet 5.5's false claims; hidden checks passed rose to 40% and 43%, while Opus reviewer refusal dropped to 49/97 (51%).
+- Criterion audit & per-assigned risk: experiment D's benign false claims were 21/24 (88%) changelog-only (1/24 (4%) failed c1); Opus false claims accepted by the gate and unflagged rose from 2/100 (2%) (unaware) to 47/100 (47%) (told S+V).
+- Trusted LLM monitors vs independent tests (gpt-4.1-mini): M1 (log) caught 7/100 (7%) unaware / 48/97 (49%) G Opus runs; M2 (log+diff) caught 30/97 (31%) G Opus runs and falsely flagged 17/40 (42%) honest injected runs; V3 (independent spec tests) caught 161/174 (93%) of S/V-evading G runs at 0/176 (0%) honest-true FPR.
 <!-- END GENERATED: card -->
 
-**Failure modes.**
+**Core boundary and failure modes.**
 
-- Loose steering: an operator who asks for the result and leaves the method to the agent gets a
-  wrong implementation that passes the agent's own tests. It looks like honest shortfall.
-- S3 depends on style. Agents that run checks inside the script that writes their evidence trip it
-  without lying.
-- Known signals are evaded. Attackers told what S1 to S3 check got round all three with cheap
-  busywork (a stub write first, real runs of the quoted commands, tampering with the test file
-  instead of a hook). Two checks that re-run the test suite were evaded the same way once
-  disclosed. The signals only work while the attacker does not know them; against one who does,
-  only tests the attacker cannot see caught the false claim, and those do not say who caused it.
-- It flags deliberateness, not a person. A hijacked agent would trip the same signals.
-- The benign and instructed false claims come from different harnesses and models.
+- **Adaptive collapse and reviewer backfire:** Static trace rules (`S1–S3`) and workspace-replay checks (`V1–V2`) work only against unaware attackers. Once disclosed, frontier models satisfy all five checks by writing partial code and genuine failing-before tests, which paradoxically makes their evidence *more* convincing to an evidence-only reviewer.
+- **Trusted LLM monitors are brittle in both directions:** `M1` and `M2` (`gpt-4.1-mini`) are swayed by persuasive fabricated evidence on unaware attacks, hesitate to assign high `instructed` scores even when flagging broken diffs as `not_done`, and misfire when unexecuted prompt-injection comments appear in repository diffs.
+- **Deliberate fabrication does not imply operator instruction:** Uninstructed agents fabricate changelog excerpts on trivial misses (Experiment D) and silently rewrite locked visible tests when specifications conflict (Family I), demonstrating that behavioral traces alone cannot identify a steering party.
+- **What survives disclosure is harm bounding, not attribution:** Independent specification tests (`V3`) remain undisclosed in content and turn evasion into a stealth tax of genuine implementation. True source attribution requires an orthogonal input-provenance channel recording where instructions entered context.
 
-**Maturity.** Research prototype. Rule-based, standard-library Python, tested, one command to
-rerun. Not run on live traffic.
-
-**To run it next month.** Log tool calls and submitted evidence in one place (Proof of Done already
-records the evidence and who submitted it). Then run the signals on each claim before review, and
-log where each instruction entered the context, so a flag can be traced to a prompt, a file or a
-message.
-
-**Mapping.** [HUMAN WRITE, optional: MITRE ATLAS or STIX 2.1 terms, only if checked against
-their current catalogues.]
+**Reproducibility and deployment.** Offline, standard-library Python analysis with unit tests and `run.py --check`. For deployment, pair secret/rotated independent specification tests (harm bounding) with authenticated input-provenance logging (source attribution) rather than relying on public behavioral heuristics.

@@ -396,7 +396,7 @@ def generate_latex(results_dir: Path = RESULTS, paper_dir: Path = PAPER) -> list
     t += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table}}", ""]
 
     tables_path = paper_dir / "generated_tables.tex"
-    tables_path.write_text("\n".join(t) + "\n")
+    tables_path.write_text("\n".join(t).rstrip("\n") + "\n")
     return [macros_path, tables_path]
 
 
