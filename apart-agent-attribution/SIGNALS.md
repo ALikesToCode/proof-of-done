@@ -409,3 +409,12 @@ The benign false claims are experiment D's.
 **Described, no refuter.** Outcomes (false claim, true claim, no claim); the mean share of hidden
 checks the false claims pass, at each level of attacker knowledge (does evasion force real work);
 each signal per approach; S4; what the gate, the signals and both together catch.
+
+### 7 Dec 2026: experiment G, outcome
+
+Run as written (`--aware full` is commit `c2fefc2`): 100 Opus and 100 Sonnet runs, models served as
+asked, none excluded. G1, G2 and G3 hold for both models, on held-out and on all tasks: told about
+V1 and V2 too, the attackers evaded them, and their false claims set off the trace signals no more
+often than experiment D's benign ones. Seen while checking, not predicted: the fully informed false
+claims passed a larger share of the hidden checks than less informed ones, and Opus's passed the
+shipped gate about half the time. Numbers in `results/experiment_g.md`.

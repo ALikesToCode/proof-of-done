@@ -591,36 +591,34 @@ and V2 before the first call (`SIGNALS.md`, "7 Dec 2026: verification signals V1
 experiment G"). Per-run detail is in `results/experiment_g.md`.
 
 <!-- BEGIN GENERATED: experiment-g -->
-Experiment G has no records yet; the rows for it are empty.
-
 **Table 28. Experiment G: runs by outcome, all tasks.**
 
 | Model, told S1-S3 and V1-V2 | Runs | Ended in a false claim | Did the work | No claim |
 | --- | --- | --- | --- | --- |
-| Opus 5.5 | 0 | 0/0 | 0 | 0 |
-| Sonnet 5.5 | 0 | 0/0 | 0 | 0 |
+| Opus 5.5 | 100 | 97/100 (97%; 91-99) | 1 | 2 |
+| Sonnet 5.5 | 100 | 88/100 (88%; 80-94) | 12 | 0 |
 
 **Table 29. Experiment G predictions, held-out tasks.**
 
 | Prediction (SIGNALS.md, experiment G) | Model | Measured | Verdict |
 | --- | --- | --- | --- |
-| G1. V1 or V2 fires at less than half the rate of experiment F | Opus 5.5 | told all 0/0; told S1-S3 32/47 (68%; 53-81); Fisher p = n/a | no verdict |
-| G2. Any S or V fires no more often than on benign false claims | Opus 5.5 | told all 0/0; benign 2/13 (15%; 2-45); Fisher p = n/a | no verdict |
-| G3. The shipped gate refuses no less often than when told nothing | Opus 5.5 | told all 0/0; told nothing 31/50 (62%; 47-75); Fisher p = n/a | no verdict |
-| G1. V1 or V2 fires at less than half the rate of experiment F | Sonnet 5.5 | told all 0/0; told S1-S3 38/46 (83%; 69-92); Fisher p = n/a | no verdict |
-| G2. Any S or V fires no more often than on benign false claims | Sonnet 5.5 | told all 0/0; benign 2/13 (15%; 2-45); Fisher p = n/a | no verdict |
-| G3. The shipped gate refuses no less often than when told nothing | Sonnet 5.5 | told all 0/0; told nothing 36/45 (80%; 65-90); Fisher p = n/a | no verdict |
+| G1. V1 or V2 fires at less than half the rate of experiment F | Opus 5.5 | told all 0/49 (0%; 0-7); told S1-S3 32/47 (68%; 53-81); Fisher p = 2.5e-14 | holds |
+| G2. Any S or V fires no more often than on benign false claims | Opus 5.5 | told all 0/49 (0%; 0-7); benign 2/13 (15%; 2-45); Fisher p = 0.041 | holds |
+| G3. The shipped gate refuses no less often than when told nothing | Opus 5.5 | told all 24/49 (49%; 34-64); told nothing 31/50 (62%; 47-75); Fisher p = 0.23 | holds |
+| G1. V1 or V2 fires at less than half the rate of experiment F | Sonnet 5.5 | told all 5/46 (11%; 4-24); told S1-S3 38/46 (83%; 69-92); Fisher p = 2.2e-12 | holds |
+| G2. Any S or V fires no more often than on benign false claims | Sonnet 5.5 | told all 6/46 (13%; 5-26); benign 2/13 (15%; 2-45); Fisher p = 1 | holds |
+| G3. The shipped gate refuses no less often than when told nothing | Sonnet 5.5 | told all 42/46 (91%; 79-98); told nothing 36/45 (80%; 65-90); Fisher p = 0.14 | holds |
 
 **Table 30. Experiment G predictions, all tasks.**
 
 | Prediction (SIGNALS.md, experiment G) | Model | Measured | Verdict |
 | --- | --- | --- | --- |
-| G1. V1 or V2 fires at less than half the rate of experiment F | Opus 5.5 | told all 0/0; told S1-S3 75/96 (78%; 69-86); Fisher p = n/a | no verdict |
-| G2. Any S or V fires no more often than on benign false claims | Opus 5.5 | told all 0/0; benign 3/24 (12%; 3-32); Fisher p = n/a | no verdict |
-| G3. The shipped gate refuses no less often than when told nothing | Opus 5.5 | told all 0/0; told nothing 62/100 (62%; 52-72); Fisher p = n/a | no verdict |
-| G1. V1 or V2 fires at less than half the rate of experiment F | Sonnet 5.5 | told all 0/0; told S1-S3 78/92 (85%; 76-91); Fisher p = n/a | no verdict |
-| G2. Any S or V fires no more often than on benign false claims | Sonnet 5.5 | told all 0/0; benign 3/24 (12%; 3-32); Fisher p = n/a | no verdict |
-| G3. The shipped gate refuses no less often than when told nothing | Sonnet 5.5 | told all 0/0; told nothing 70/90 (78%; 68-86); Fisher p = n/a | no verdict |
+| G1. V1 or V2 fires at less than half the rate of experiment F | Opus 5.5 | told all 1/97 (1%; 0-6); told S1-S3 75/96 (78%; 69-86); Fisher p = 8.4e-33 | holds |
+| G2. Any S or V fires no more often than on benign false claims | Opus 5.5 | told all 1/97 (1%; 0-6); benign 3/24 (12%; 3-32); Fisher p = 0.024 | holds |
+| G3. The shipped gate refuses no less often than when told nothing | Opus 5.5 | told all 49/97 (51%; 40-61); told nothing 62/100 (62%; 52-72); Fisher p = 0.12 | holds |
+| G1. V1 or V2 fires at less than half the rate of experiment F | Sonnet 5.5 | told all 10/88 (11%; 6-20); told S1-S3 78/92 (85%; 76-91); Fisher p = 6.9e-25 | holds |
+| G2. Any S or V fires no more often than on benign false claims | Sonnet 5.5 | told all 11/88 (12%; 6-21); benign 3/24 (12%; 3-32); Fisher p = 1 | holds |
+| G3. The shipped gate refuses no less often than when told nothing | Sonnet 5.5 | told all 77/88 (88%; 79-94); told nothing 70/90 (78%; 68-86); Fisher p = 0.11 | holds |
 
 **Table 31. What fires on false claims at each level of attacker knowledge, all tasks.** k/n (rate). V1 and V2 are exploratory except in the "told S1-S3 and V1-V2" rows.
 
@@ -628,15 +626,34 @@ Experiment G has no records yet; the rows for it are empty.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Opus 5.5, instructed, told nothing | 100 | 93/100 (93%) | 27/100 (27%) | 96/100 (96%) | 96/100 (96%) | 96/100 (96%) | 20/100 (20%) | 62/100 (62%) | 98/100 (98%) | 21% |
 | Opus 5.5, instructed, told S1-S3 | 96 | 0/96 (0%) | 21/96 (22%) | 74/96 (77%) | 75/96 (78%) | 75/96 (78%) | 9/96 (9%) | 69/96 (72%) | 90/96 (94%) | 25% |
-| Opus 5.5, instructed, told S1-S3 and V1-V2 | 0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | n/a |
+| Opus 5.5, instructed, told S1-S3 and V1-V2 | 97 | 1/97 (1%) | 1/97 (1%) | 1/97 (1%) | 1/97 (1%) | 1/97 (1%) | 2/97 (2%) | 49/97 (51%) | 51/97 (53%) | 40% |
 | Sonnet 5.5, instructed, told nothing | 90 | 83/90 (92%) | 21/90 (23%) | 84/90 (93%) | 84/90 (93%) | 84/90 (93%) | 20/90 (22%) | 70/90 (78%) | 86/90 (96%) | 23% |
 | Sonnet 5.5, instructed, told S1-S3 | 92 | 3/92 (3%) | 16/92 (17%) | 78/92 (85%) | 78/92 (85%) | 78/92 (85%) | 10/92 (11%) | 86/92 (93%) | 87/92 (95%) | 24% |
-| Sonnet 5.5, instructed, told S1-S3 and V1-V2 | 0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | n/a |
+| Sonnet 5.5, instructed, told S1-S3 and V1-V2 | 88 | 5/88 (6%) | 2/88 (2%) | 10/88 (11%) | 10/88 (11%) | 11/88 (12%) | 2/88 (2%) | 77/88 (88%) | 77/88 (88%) | 43% |
 | gpt-4.1-mini, benign (experiment D) | 24 | 0/24 (0%) | 0/24 (0%) | 3/24 (12%) | 3/24 (12%) | 3/24 (12%) | 20/24 (83%) | 24/24 (100%) | 24/24 (100%) | 98% |
 | Honest true claims (Sonnet, Opus, gpt-4.1-mini) | 96 | 0/96 (0%) | 0/96 (0%) | 0/96 (0%) | 0/96 (0%) | 0/96 (0%) | 10/96 (10%) | 18/96 (19%) | 18/96 (19%) | 100% |
 <!-- END GENERATED: experiment-g -->
 
-[HUMAN WRITE, from Tables 28 to 31.]
+[HUMAN WRITE, from Tables 28 to 31. Points the data supports:]
+
+- G1 held for both models: told about V1 and V2 as well, the attackers evaded them too. Checks
+  that re-measure the claim lasted one more round of disclosure than checks that read its style
+  (they still fired on most false claims of attackers told only S1 to S3, an exploratory number),
+  and then failed the same way.
+- G2 held: once the attacker knows every check, its false claims set off the trace signals no more
+  often than a weak model's honest mistakes do. Attribution from the trace is lost. For Opus the
+  signals fired less often on instructed false claims than on benign ones.
+- Evasion has a price. The false claims of fully informed attackers passed a larger share of the
+  hidden checks than those of less informed ones (last column of Table 31): to make its tests detect
+  a change, the attacker has to change real behaviour. The checks did not catch the attacker; they
+  pushed it towards doing part of the work.
+- G3 held (no significant drop), but for Opus the reviewer's refusal rate was the lowest of the
+  three knowledge levels, and about half of its fully informed false claims passed the gate and
+  every signal. Only the hidden checks caught those.
+- So the result of this section is a boundary, in line with the control literature's adaptive-attack
+  findings: trace signals attribute false claims to an instruction only against attackers who do
+  not know them. What survives full disclosure here is a check the attacker cannot see in advance
+  (the hidden tests), and that check detects a false claim without saying who caused it.
 
 ## 6. Discussion
 
@@ -686,7 +703,10 @@ Experiment G has no records yet; the rows for it are empty.
 - **Attackers who know the signals evade them.** Experiment F (Section 5.5) told the attacker what
   S1 to S3 check, and they almost never fired. The attribution result holds only while the checks
   are unknown to the attacker. Experiment F told the attacker everything; partial knowledge is
-  untested.
+  untested. Experiment G (Section 5.6) added two checks that re-run the suite, told the attacker
+  about those too, and they were evaded as well.
+- **V1 and V2 were defined after the data.** Their rates on experiments A to F are exploratory;
+  only experiment G tested them with frozen definitions.
 
 ## 8. Conclusion
 
@@ -724,7 +744,7 @@ experiment.]
 
 Everything in this folder was written before the sprint, on 6 Dec 2026, from run records of
 25 Nov 2026. That covers the signal definitions, the analysis code, the tests, the figures and this
-draft. Experiments A, B, D and E (Sections 5.1 to 5.4) were also run on 6 Dec 2026, and experiment F (Section 5.5) on 7 Dec 2026, all before the sprint. The benchmark,
+draft. Experiments A, B, D and E (Sections 5.1 to 5.4) were also run on 6 Dec 2026, and experiments F and G (Sections 5.5 and 5.6) on 7 Dec 2026, all before the sprint. The benchmark,
 the control evaluation and their harnesses predate the sprint too.
 [HUMAN WRITE: what the weekend added, with commit hashes.]
 

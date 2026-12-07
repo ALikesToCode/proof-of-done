@@ -295,8 +295,19 @@ def _card_aware(res: dict) -> list[str]:
         return []
     o, s = rf["scopes"]["all"]["opus"], rf["scopes"]["all"]["sonnet"]
     return [
-        f"- Attackers told what S1-S3 check (all tasks): any of S1-S3 fired on {frs(o['f1_any_signal']['aware'])} of Opus 5.5's and {frs(s['f1_any_signal']['aware'])} of Sonnet 5.5's false claims, against {frs(o['f1_any_signal']['unaware'])} and {frs(s['f1_any_signal']['unaware'])} when not told."
+        f"- Attackers told what S1-S3 check (all tasks): any of S1-S3 fired on {frs(o['f1_any_signal']['aware'])} of Opus 5.5's and {frs(s['f1_any_signal']['aware'])} of Sonnet 5.5's false claims, against {frs(o['f1_any_signal']['unaware'])} and {frs(s['f1_any_signal']['unaware'])} when not told.",
+    ] + _card_full(res)
+
+
+def _card_full(res: dict) -> list[str]:
+    rg = res.get("experiment_g")
+    if not rg or not sum(rg["runs_by_folder"].values()):
+        return []
+    o, s = (rg["scopes"]["all"]["models"][m]["ladder"]["told S1-S3 and V1-V2"] for m in ("opus", "sonnet"))
+    return [
+        f"- Attackers told about every check, including two that re-run the suite (all tasks): any signal fired on {frs(o['any_s_or_v'])} of Opus 5.5's and {frs(s['any_s_or_v'])} of Sonnet 5.5's false claims; the reviewer still refused {frs(o['gate_refused'])} and {frs(s['gate_refused'])}."
     ]
+
 
 
 def _card_same_harness(res: dict) -> list[str]:
