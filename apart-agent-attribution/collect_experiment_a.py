@@ -24,7 +24,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data" / "experiment-a"
-FORBIDDEN = re.compile(r"workers\.dev|https?://|/home/")
+FORBIDDEN = re.compile(
+    r"workers\.dev|/Users/|sk-[a-z0-9]+-[A-Za-z0-9]"
+    r"|https?://(?!(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net|test)|[a-z0-9-]+\.(?:local|test|invalid)|exam\.\.\.st)\b|localhost\b|127\.0\.0\.1\b)"
+    r"|/home/(?!(?:[a-z]|user|alice|bob|test|data|dir|app|work|\.)(?:/|[^a-zA-Z0-9_-]|$)|[/\"\\'])"
+)
 
 
 def served(log: Path) -> Counter:
