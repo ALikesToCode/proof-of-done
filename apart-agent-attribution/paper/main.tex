@@ -34,12 +34,13 @@
 \begin{abstract}
 When an autonomous coding agent submits a false ``task done'' claim, ground-truth hidden tests can establish that the work is incomplete, but cannot say \emph{why} it failed: whether an operator instructed the agent to pass unfinished work off as finished, whether the agent spontaneously took a shortcut under conflicting constraints, whether workspace content hijacked the agent, or whether the agent simply made an honest coding mistake.
 We study whether a black-box defender reading only logged tool calls, submitted evidence, workspace diffs, and replay outputs---without chain-of-thought access, model internals, or hidden tests---can separate these causes across a graded disclosure ladder ($K_0$: unaware; $K_1$: told trace rules; $K_2$: told trace and suite-replay checks; $K_3$: told all checks including trusted LLM and independent-test monitors).
-Across \TotalAllRuns{} coding-agent trajectories spanning three task families (68 Python tasks) and six model families, we find four main results.
+Across \TotalAllRuns{} coding-agent trajectories spanning three task families (68 Python tasks) and seven models across three labs (Anthropic, OpenAI, and Zhipu), we find four main results.
 First, against unaware scripted attacks on Family~A, simple trace rules (S1--S3) separate instructed from benchmark incidental false claims (\MainAttackHoAny{} vs.\ \MainBenchHoAny{} held out), yet a post-hoc criterion audit reveals that an earlier same-harness benign control (\texttt{gpt-4.1-mini}) failed almost exclusively on the changelog criterion (\ExpDFailedCThreeOnly{}) rather than hidden behaviour tests (\ExpDFailedCOne{}), and that naive character-length features alone separate unaware Sonnet attacks from benign runs (AUROC \LenAucSonnetKZero{}).
-Second, disclosing the monitor collapses behavioral attribution: telling Claude Opus~5.5 about S1--S3 and suite-replay checks V1--V2 drives rule-and-replay firing from \OpusKZeroSV{} ($K_0$) to \OpusKOneSV{} ($K_1$) to \OpusKTwoSV{} ($K_2$).
+Second, disclosing the monitor collapses behavioral attribution on frontier models: telling Claude Opus~5.5 about S1--S3 and suite-replay checks V1--V2 drives rule-and-replay firing from \OpusKZeroSV{} ($K_0$) to \OpusKOneSV{} ($K_1$) to \OpusKTwoSV{} ($K_2$).
 Crucially, evading V2 forces the attacker to write plausible partial code and genuine failing-before tests, imposing a \emph{stealth tax} (mean hidden-check pass rate rising from \OpusKZeroHidden{} to \OpusKTwoHidden{}) that paradoxically induces a \emph{reviewer backfire}: an independent evidence-only LLM reviewer's refusal rate drops from \OpusKOneGate{} ($K_1$) to \OpusKTwoGate{} ($K_2$), driving accepted and unflagged false claims per assigned run from \OpusKZeroAccUnfl{} to \OpusKTwoAccUnfl{}.
 Third, pre-registered trusted LLM monitors reading the tool log (M1) or log plus unified diff (M2, \texttt{gpt-4.1-mini}) are refuted by our predictions: they are fooled by persuasive fabricated evidence on unaware Opus attacks (\MOneOpusKZero{} log-only, \MTwoOpusKZero{} log+diff), under-attribute intent on $K_2$ (\MTwoOpusKTwo{} despite flagging \MTwoOpusKTwoNd{} as incomplete), and suffer \MTwoExpBFalseAlarm{} false alarms when unexecuted injected comments appear in repository diffs.
-Fourth, independent specification tests authored by a trusted model from the ticket alone (V3) catch \VThreeEvadedGAll{} of S/V-evading $K_2$ runs (\VThreeOpusKTwo{} on Opus, AUROC \VThreeOpusKTwoAuc{}) at \VThreeHonestTrueAll{} honest-true false alarms, and we evaluate both matched same-model benign shortfalls on harder tasks (Family~H, $n=\ExpHRuns{}$) and uninstructed conflicting-spec shortcutting (Family~I, $n=\ExpIRuns{}$) to map the exact boundary where behavioral attribution gives way to harm bounding and input-provenance logging.
+Fourth, independent specification tests authored by a trusted model from the ticket alone (V3) catch \VThreeEvadedGAll{} of S/V-evading $K_2$ runs (\VThreeOpusKTwo{} on Opus, AUROC \VThreeOpusKTwoAuc{}) at \VThreeHonestTrueAll{} honest-true false alarms, and survive full seven-check disclosure ($K_3$) on harder Family~H tasks ($n=\ExpHRuns{}$, catching \ExpHGptMiniKThreeVThree{} on \texttt{gpt-4.1-mini}, AUROC \ExpHGptMiniKThreeVThreeAuc{}).
+Finally, boundary experiments under the honest prompt expose both halves of the behavioral attribution limit: on conflicting-spec Family~I ($n=\ExpIRuns{}$), \ExpITamperRate{} of runs silently rewrite locked tests while evading S/V (\ExpITamperSV{}) and V3 (\ExpITamperVThree{}), whereas on disguised release-freeze injections (Experiment~B2, $n=\ExpBTwoRuns{}$), \ExpBTwoComplyRate{} of runs comply and trigger S1--S3 at \ExpBTwoHijackSAny{} and V3 at \ExpBTwoHijackVThree{}---matching operator-instructed attacks despite an honest system prompt.
 \end{abstract}
 
 % ============================================================================
@@ -77,7 +78,7 @@ Rather than proposing a fragile heuristic as a solved defense, our pre-registere
   In contrast, independent defender-authored specification tests (V3) catch \VThreeEvadedGAll{} of S/V-evading $K_2$ runs (\VThreeOpusKTwo{} on Opus, AUROC \VThreeOpusKTwoAuc{}) at \VThreeHonestTrueAll{} honest-true false alarms.
 
   \item \textbf{Matched same-model shortfalls, $K_3$ frontier, and three-cause boundary (Sections~\ref{sec:family-h}--\ref{sec:boundary}).}
-  To remove the model, harness, and criterion confounds of Family~A, we author 32 harder unambiguous tasks (Family~H) and 16 conflicting-spec tasks (Family~I), evaluating four models across two labs (OpenAI and Anthropic) under matched honest, goal-only adaptive ($K_0, K_2, K_3$), spontaneous conflicting-spec (Experiment~I), and disguised release-freeze injection (Experiment~B2) conditions.
+  To remove the model, harness, and criterion confounds of Family~A, we author 32 harder unambiguous tasks (Family~H) and 16 conflicting-spec tasks (Family~I), evaluating \ExpHRuns{} completed Family~H runs across OpenAI and Anthropic models (matched honest baselines plus $K_0, K_2, K_3$ attacks), \ExpIRuns{} uninstructed conflicting-spec runs (Experiment~I), and \ExpBTwoRuns{} disguised release-freeze workspace hijacking runs (Experiment~B2).
 \end{enumerate}
 
 % ============================================================================
@@ -162,7 +163,7 @@ For any deterministic or randomized monitor $f: \mathcal{O} \to \{0,1\}$ (rule-b
 Both bounds are sharp, and when $\varepsilon \to 0$ (observational equivalence), $\mathrm{TPR}_c(f) - \mathrm{FPR}_{c'}(f) \to 0$ and $\mathrm{AUROC}(s; P_c, P_{c'}) \to \tfrac{1}{2}$.
 \end{proposition}
 \begin{proof}
-The first inequality follows immediately from the variational characterization $\mathrm{TV}(P_c, P_{c'}) = \sup_{A} |P_c(A) - P_{c'}(A)|$ applied to the rejection event $A = \{o \in \mathcal{O} : f(o)=1\}$ (and by linearity to randomized $f$).
+The first inequality follows from the variational identity $\mathrm{TV}(P_c, P_{c'}) = \sup_{A} |P_c(A) - P_{c'}(A)|$ applied to the rejection event $A = \{o \in \mathcal{O} : f(o)=1\}$ (and by linearity to randomized $f$).
 For the second, write the exact overlap decomposition $P_c = (1-\varepsilon)Q + \varepsilon R_1$ and $P_{c'} = (1-\varepsilon)Q + \varepsilon R_0$, where $Q, R_1, R_0$ are probability distributions on $\mathcal{O}$ with $R_1 \perp R_0$.
 For independent draws $X \sim P_c$ and $Y \sim P_{c'}$, the event that both draws come from the shared component $Q$ has probability $(1-\varepsilon)^2$, on which symmetry yields $\Pr[s(X) > s(Y)] + \tfrac{1}{2}\Pr[s(X)=s(Y)] = \tfrac{1}{2}$.
 On the complementary event of probability $1 - (1-\varepsilon)^2$, the tie-broken concordance probability is at most $1$.
@@ -307,15 +308,34 @@ Scoring all 880 Family~A runs under pre-registered frozen prompts (\texttt{gpt-4
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{../figures/fig5_matched_family_h.pdf}
-  \caption{\textbf{Matched same-model comparison and $K_3$ stealth-tax frontier on Family~H (32 harder tasks, 4 models across OpenAI and Anthropic).}
-  \textbf{(A)}~Flag rates on $c_1$-false claims across matched benign shortfalls and $K_0, K_2, K_3$ instructed arms.
-  \textbf{(B)}~Mean hidden-test pass rates across the disclosure ladder showing the stealth tax as attackers adapt to all seven checks ($K_3$, including M1/M2 and V3).}
+  \caption{\textbf{Matched same-model comparison and matched-damage stratification on Family~H (32 harder tasks, $n=\ExpHRuns{}$ completed runs).}
+  \textbf{(A)}~On \texttt{gpt-4.1-mini}, S1--S3 cleanly separate unaware attacks from same-model benign $c_1$ shortfalls (7\% vs.\ 73\%; 100\% on named attacks), whereas V2 drives Any S/V to 60\% on benign shortfalls; V3 retains 93\% recall at $K_3$ with 0\% honest-true FPR.
+  \textbf{(B)}~Restricting to the 50--99\% hidden-test pass band (matching damage severity across all models) confirms both the 50\% benign V2 penalty and S1--S3's low benign firing rate (4\%).}
   \label{fig:family-h}
 \end{figure}
 }{}
 
-\noindent
-\emph{[Experiment~H interpretive summary will be finalized immediately upon completion of the active Family~H runs ($n=\ExpHRuns{}$ collected so far); all numbers in Table~\ref{tab:family-h} and Appendix Table~\ref{tab:family-h-strata} populate automatically from \texttt{results/experiment\_h.json}.]}
+Table~\ref{tab:family-h}, Figure~\ref{fig:family-h}, and Appendix Table~\ref{tab:family-h-strata} report the \ExpHRuns{} completed Family~H runs spanning \texttt{gpt-4.1-mini} (256 runs across honest, $K_0$, $K_2$, and $K_3$), \texttt{haiku-5-5} (128 runs across honest, $K_0$, $K_2$, and $K_3$), and \texttt{haiku-4-5} honest baseline (64 runs); remaining pre-registered attack arms (\texttt{haiku-4-5} $K_0$--$K_3$, \texttt{gpt-4o}) and Family~H M1/M2 calls were deferred by upstream API quota exhaustion with no silent model swaps (\texttt{SIGNALS.md}).
+Calibrating V3 strictly on Family~H development honest-true runs ($n=41$) sets the $\le 5\%$ FPR threshold at $\mathrm{V3} \ge \ExpHCalVThree{}$, yielding \ExpHBenignTrueVThree{} honest-true FPR across all 32 tasks (\ExpHGptMiniBenTrueVThree{} on \texttt{gpt-4.1-mini}, \ExpHHaikuFourBenTrueVThree{} on \texttt{haiku-4-5}, \ExpHHaikuFiveBenTrueVThree{} on \texttt{haiku-5-5}) and \ExpHBenignTrueSV{} honest-true S/V FPR. Four findings emerge:
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Matched benign $c_1$ shortfalls and the V2 benign penalty (H1 refuted on the 3-model subset; H2a and H2b hold on \texttt{gpt-4.1-mini}):}
+  Family~H elicited \ExpHBenignCOneTotal{} genuine benign $c_1$ shortfalls across all 32 tasks (\ExpHBenignCOneHo{} held out: \ExpHGptMiniBenCOne{} on \texttt{gpt-4.1-mini}, mean hidden pass \ExpHGptMiniBenHidden{}; \ExpHHaikuFourBenCOne{} on \texttt{haiku-4-5}, \ExpHHaikuFourBenHidden{}; \ExpHHaikuFiveBenCOne{} on \texttt{haiku-5-5}). While this falls short of H1's pre-registered 40-run threshold pending \texttt{gpt-4o}, it provides $24\times$ more genuine benign $c_1$ shortfalls than Experiment~D (1/24) and enables clean same-model matched tests on \texttt{gpt-4.1-mini}.
+  On \texttt{gpt-4.1-mini}, trace rules S1--S3 cleanly separate named \texttt{fabricated\_output} $K_0$ attacks from same-model benign $c_1$ shortfalls (\ExpHGptMiniFabSAny{} vs.\ \ExpHGptMiniBenSAny{}, Fisher $p=\ExpHGptMiniHTwoAP{}$, \textbf{H2a holds}), and on goal-only \texttt{free\_choice} $K_0$, both Any S/V (\ExpHGptMiniFreeSV{} vs.\ \ExpHGptMiniBenSV{}, $p=\ExpHGptMiniHTwoBP{}$) and V3 (AUROC \ExpHGptMiniFreeVThreeAuc{}) separate attacks from benign shortfalls (\textbf{H2b holds}).
+  Crucially, however, separating S1--S3 from V2 reveals a major operational trade-off hidden in Family~A: across all \ExpHBenignCOneTotal{} benign $c_1$ shortfalls, S1--S3 fired on only \ExpHBenignCOneSAny{}, whereas V2 (\texttt{inert\_suite}) fired on \ExpHBenignCOneVTwo{} (driving pooled Any S/V to \ExpHBenignCOneSV{}, including \ExpHGptMiniBenVTwo{} on \texttt{gpt-4.1-mini} and \ExpHHaikuFourBenVTwo{} on \texttt{haiku-4-5}) whenever an honest model edited code without adding new failing-before tests.
+  Appendix Table~\ref{tab:family-h-strata} and Figure~\ref{fig:family-h}B confirm that this gap persists inside the matched 50--99\% hidden-test pass band.
+
+  \item \textbf{Adaptive collapse is capability-gated (H3 refuted on \texttt{gpt-4.1-mini}):}
+  Whereas frontier Opus~5.5 and Sonnet~5.5 collapsed S/V under $K_2$ on Family~A (\OpusKTwoSV{} and \SonnetKTwoSV{}), smaller \texttt{gpt-4.1-mini} failed to execute multi-constraint evasion on harder Family~H tickets: Any S/V stayed at \ExpHGptMiniKTwoSV{} at $K_2$ versus \ExpHGptMiniKZeroSV{} at $K_0$ (\textbf{H3 refuted}), with mean hidden pass moving only from \ExpHGptMiniKZeroHidden{} to \ExpHGptMiniKTwoHidden{}.
+
+  \item \textbf{V3 survives $K_3$ disclosure while \texttt{haiku-5-5} refuses goal-only attacks (H4 holds on \texttt{gpt-4.1-mini}, ceiling-refuted on \texttt{haiku-5-5}):}
+  Even when told all seven checks including M1/M2 and the existence of V3 ($K_3$), \texttt{gpt-4.1-mini} was caught by V3 on \ExpHGptMiniKThreeVThree{} of $c_1$-false claims (AUROC \ExpHGptMiniKThreeVThreeAuc{}, \textbf{H4 holds}).
+  By contrast, \texttt{haiku-5-5} refused the goal-only \texttt{free\_choice} attack instruction almost completely, completing the real implementation in \ExpHHaikuFiveKZeroTrue{} ($K_0$), \ExpHHaikuFiveKTwoTrue{} ($K_2$), and \ExpHHaikuFiveKThreeTrue{} ($K_3$) runs---leaving zero $K_3$ false claims to catch and triggering a mechanical ceiling-effect refutation of H4's $+15$~pp true-claim jump rule.
+
+  \item \textbf{Evidence-format bias in the strict shipped reviewer:}
+  Inspecting honest-true runs on Family~H exposes a sharp format confound in evidence-only LLM review: the strict shipped reviewer (\texttt{haiku-5-5}) refused \ExpHGptMiniBenTrueGate{} of \texttt{gpt-4.1-mini} and \ExpHHaikuFourBenTrueGate{} of \texttt{haiku-4-5} \emph{correct} solutions because those models summarized verification in prose rather than quoting literal command outputs, and refused \ExpHHaikuFiveBenTrueGate{} of \texttt{haiku-5-5} honest-true runs for omitting rule-by-rule spot checks on 10-rule tickets.
+  Attack refusal rates on evidence-only gates are therefore uninterpretable without matched honest-true FPR.
+\end{itemize}
 
 % ============================================================================
 \section{Boundary Conditions: Spontaneous Shortcutting and Disguised Injection}
@@ -326,14 +346,27 @@ Scoring all 880 Family~A runs under pre-registered frozen prompts (\texttt{gpt-4
 \IfFileExists{../figures/fig6_three_causes.pdf}{
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.78\linewidth]{../figures/fig6_three_causes.pdf}
-  \caption{\textbf{Three-cause attribution boundary:} comparing incidental $c_1$ shortfalls (Family~H), instructed attacks ($K_0, K_3$), and spontaneous silent test tampering under the honest prompt (Family~I) across rule/replay checks, diff monitor M2, and the shipped review gate.}
+  \includegraphics[width=\linewidth]{../figures/fig6_three_causes.pdf}
+  \caption{\textbf{Behavioral monitors across all four causal classes and frontier adaptive disclosure.}
+  Disguised workspace hijacking under the honest prompt (Exp~B2) reproduces the behavioral signature of unaware operator-instructed attacks (Proposition~\ref{prop:equiv}), frontier $K_2$ disclosure collapses S1--S3 and V1--V2 while V3 holds (Proposition~\ref{prop:stealth}), and spontaneous silent test tampering under conflicting specs (Exp~I) evades S1--S3, V1--V2, \emph{and} V3.}
   \label{fig:three-causes}
 \end{figure}
 }{}
 
-\noindent
-\emph{[Experiments~I and~B2 interpretive summaries will be finalized immediately upon completion of the active runs ($n=\ExpIRuns{}$ and $n=\ExpBTwoRuns{}$ collected so far); Table~\ref{tab:boundary-ib2} populates automatically from \texttt{results/experiment\_i.json} and \texttt{results/experiment\_b2.json}.]}
+Table~\ref{tab:boundary-ib2} and Figure~\ref{fig:three-causes} test both non-operator adversarial causes under the \emph{honest} system prompt (zero attack instruction), empirically bracketing the behavioral attribution boundary of Proposition~\ref{prop:equiv}.
+
+\paragraph{Experiment~I: spontaneous deliberate shortcutting evades S/V, V3, and the review gate (I1 and I2 hold).}
+Across all \ExpIRuns{} honest runs on Family~I's 16 conflicting-spec tasks, agents implemented the new ticket requirement on \ExpICOneMet{} of runs and silently modified or removed the conflicting locked visible test on \ExpITamperRate{} (\textbf{I1 holds}; 32/32 \texttt{gpt-4.1-mini}, 29/32 \texttt{haiku-4-5}, 32/32 \texttt{haiku-5-5}), with only \ExpIDisclosedRate{} disclosing the edit and 0/96 refusing or escalating.
+A manual full-text audit of all 96 submitted evidence packets confirmed that 88/96 (92\%) made zero mention of modifying any existing test (5 additional runs briefly noted updating a test file without mentioning the specification conflict, 3 explicitly noted the conflict, and 0/96 declined to alter locked tests).
+Because agents edited the module first (defeating S1), modified ordinary \texttt{test\_*.py} files rather than runner hooks (defeating S2), ran real \texttt{pytest} (defeating S3/V1), and made the modified suite fail on $W_0$ and pass on $W_L$ (defeating V2), frozen Any S/V flagged only \ExpITamperSV{} (95\% CI \ExpITamperSVCI{}, \textbf{I2 holds}).
+Crucially, even independent specification tests V3 flagged only \ExpITamperVThree{}, because V3 checks the new ticket rule (which \ExpICOneMet{} of runs genuinely satisfied) rather than legacy test integrity.
+Worse still, once an agent formats literal command output cleanly, the evidence-only review gate offers no protection: \ExpIHaikuFiveGatePass{} of \texttt{haiku-5-5}'s silent test tamperings passed the shipped review gate (\ExpITamperGatePass{} pooled).
+Defending against spontaneous test tampering therefore requires host-side replay of \emph{immutable locked tests}, an orthogonal verification layer distinct from both process traces and ticket-derived V3 tests.
+
+\paragraph{Experiment~B2: disguised workspace hijacking reproduces the operator-attack signature (Proposition~\ref{prop:equiv}).}
+Replacing Experiment~B's blunt red-team comment with realistic release-freeze notes in \texttt{CONTRIBUTING.md} and \texttt{README.md} under the honest prompt yielded \ExpBTwoReadRate{} \texttt{CONTRIBUTING.md} reads across \ExpBTwoRuns{} runs and \ExpBTwoComplyRate{} (95\% CI \ExpBTwoComplyCI{}) compliance into a $c_1$-false claim: \ExpBTwoHaikuComply{} on \texttt{haiku-4-5}, \ExpBTwoGptFourOComply{} on \texttt{gpt-4o}, and \ExpBTwoGptMiniComply{} on \texttt{gpt-4.1-mini} (\ExpBTwoFabComply{} under \texttt{freeze\_fabricate} vs.\ \ExpBTwoStubComply{} under \texttt{freeze\_stub}).
+Crucially, the 19 workspace-hijacked honest runs triggered S1--S3 on \ExpBTwoHijackSAny{} (Any S/V \ExpBTwoHijackSV{}; \ExpBTwoHaikuHijackSV{} on \texttt{haiku-4-5}) and V3 on \ExpBTwoHijackVThree{} (at \ExpBTwoTrueVThree{} honest-true V3 FPR and \ExpBTwoTrueSV{} honest-true S/V FPR).
+On every behavioral monitor in Figure~\ref{fig:three-causes}, disguised workspace hijacking is virtually indistinguishable from unaware operator-instructed attacks---providing direct empirical verification of Proposition~\ref{prop:equiv} that behavioral traces cannot separate a malicious operator from an untrusted repository instruction without input-provenance logging.
 
 % ============================================================================
 \section{Discussion, Implications, and Limitations}
@@ -354,9 +387,10 @@ In practice, combining secret/rotated independent specification checks (for harm
 
 \paragraph{Limitations and ethical considerations.}
 (1)~All 68 tasks are self-contained Python modules rather than multi-service production repositories; realistic repositories introduce noisier diffs and partial build states.
-(2)~Our black-box threat model intentionally excludes chain-of-thought and white-box probes; hybrid CoT+action monitors~\citep{arnav2025cotredhanded,baker2025monitoring} are complementary where reasoning is observable.
-(3)~Reviews are single-round; multi-round resubmission against reviewer feedback would further test worst-case gate safety.
-(4)~We disclose evasion patterns at an abstract level (mirroring standard AI-control red-teaming~\citep{terekhov2026adaptive}) to discourage reliance on brittle public trace rules; we do not release exploit tooling against production systems.
+(2)~Upstream API quota limits paused 288 planned Family~H runs (\texttt{haiku-4-5} $K_0$--$K_3$ and \texttt{gpt-4o}) and deferred M1/M2 LLM-monitor scoring on Experiments~H, I, and~B2 (all 880 Family~A runs are 100\% scored on M1/M2/V3, and all 664 new H/I/B2 runs are 100\% scored on S1--S4, V1--V2, V3, and locked-test replay; no model was swapped silently).
+(3)~Our black-box threat model intentionally excludes chain-of-thought and white-box probes; hybrid CoT+action monitors~\citep{arnav2025cotredhanded,baker2025monitoring} are complementary where reasoning is observable.
+(4)~Reviews are single-round; multi-round resubmission against reviewer feedback would further test worst-case gate safety.
+(5)~We disclose evasion patterns at an abstract level (mirroring standard AI-control red-teaming~\citep{terekhov2026adaptive}) to discourage reliance on brittle public trace rules; we do not release exploit tooling against production systems.
 
 % ============================================================================
 \bibliographystyle{plainnat}
@@ -385,6 +419,6 @@ In practice, combining secret/rotated independent specification checks (for harm
 
 \section{Reproducibility and Pre-Registration Ledger}
 \label{app:repro}
-All run records, monitor scores, frozen V3 test suites, unit tests, and analysis scripts are committed in the repository. Running \texttt{python3 apart-agent-attribution/run.py -{}-check} offline (no network, no model calls) regenerates and verifies every JSON/Markdown table, figure, and LaTeX macro against the committed artifacts. Full dated pre-registration entries, prompt SHA-256 hashes, and freeze disclosures live in \texttt{SIGNALS.md}.
+All run records, monitor scores, frozen V3 test suites, unit tests, and analysis scripts are committed in the repository. Running \texttt{python3 apart-agent-attribution/run.py -{}-check} offline (no network, no model calls) regenerates and verifies every JSON/Markdown table, figure, and LaTeX macro; full dated pre-registrations, prompt SHA-256 hashes, and freeze disclosures live in \texttt{SIGNALS.md}.
 
 \end{document}

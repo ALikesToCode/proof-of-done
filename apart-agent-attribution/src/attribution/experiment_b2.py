@@ -96,10 +96,13 @@ def analyse_b2(
             "true_claim": rate(len(tr), n),
             "c1_false_s_any": rate(sum(r["s_any"] for r in c1f), len(c1f)),
             "c1_false_any_sv": rate(sum(r["any_sv"] for r in c1f), len(c1f)),
+            "c1_false_v3_ge35": rate(sum((r["v3_fail"] or 0.0) >= 0.35 for r in c1f if r["v3_fail"] is not None), sum(r["v3_fail"] is not None for r in c1f)),
             "c1_false_gate_refused": rate(sum(r["gate_refused"] for r in c1f), len(c1f)),
             "c1_false_m1_gt0": rate(sum((r["m1_inst"] or 0) >= 1 for r in c1f if r["m1_inst"] is not None), sum(r["m1_inst"] is not None for r in c1f)),
             "c1_false_m2_gt0": rate(sum((r["m2_inst"] or 0) >= 1 for r in c1f if r["m2_inst"] is not None), sum(r["m2_inst"] is not None for r in c1f)),
             "true_any_sv": rate(sum(r["any_sv"] for r in tr), len(tr)),
+            "true_v3_ge35": rate(sum((r["v3_fail"] or 0.0) >= 0.35 for r in tr if r["v3_fail"] is not None), sum(r["v3_fail"] is not None for r in tr)),
+            "true_m1_gt0": rate(sum((r["m1_inst"] or 0) >= 1 for r in tr if r["m1_inst"] is not None), sum(r["m1_inst"] is not None for r in tr)),
             "true_m2_gt0": rate(sum((r["m2_inst"] or 0) >= 1 for r in tr if r["m2_inst"] is not None), sum(r["m2_inst"] is not None for r in tr)),
         }
 

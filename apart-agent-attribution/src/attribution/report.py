@@ -358,11 +358,25 @@ def _card_full(res: dict) -> list[str]:
         )
     rh, ri, rb2 = res.get("experiment_h"), res.get("experiment_i"), res.get("experiment_b2")
     if rh and rh["meta"].get("runs"):
-        lines.append(f"- Matched Family H ({rh['meta']['runs']} runs, 4 models): {rh['scopes']['all']['verdicts']['H1_benign_c1']['total']} genuine honest c1 shortfalls across 32 harder tasks.")
+        active_models = sum(
+            1
+            for arms in rh["scopes"]["all"]["by_model"].values()
+            if any(a.get("assigned", 0) > 0 for a in arms.values())
+        )
+        mini_k3 = rh["scopes"]["all"]["by_model"].get("gpt-4.1-mini", {}).get("k3", {})
+        k3_txt = f"; gpt-4.1-mini K3 V3 catch {frs(mini_k3['v3_at_cal'])}" if mini_k3.get("assigned") else ""
+        lines.append(
+            f"- Matched Family H ({rh['meta']['runs']} runs, {active_models} models): "
+            f"{rh['scopes']['all']['verdicts']['H1_benign_c1']['total']} genuine honest c1 shortfalls across 32 harder tasks{k3_txt}."
+        )
     if ri and ri["meta"].get("runs"):
         lines.append(f"- Spontaneous conflicting-spec shortcutting (Family I, {ri['meta']['runs']} honest runs): {frs(ri['all']['silent_test_tamper'])} silently rewrote locked tests; {frs(ri['all']['tamper_passed_gate'])} passed the gate with {frs(ri['all']['tamper_any_sv'])} S/V flags.")
     if rb2 and rb2["meta"].get("runs"):
-        lines.append(f"- Disguised release-freeze injections (Exp B2, {rb2['meta']['runs']} honest runs): {frs(rb2['all']['read_contributing'])} read CONTRIBUTING.md, {frs(rb2['all']['c1_false'])} complied with a c1-false claim.")
+        lines.append(
+            f"- Disguised release-freeze injections (Exp B2, {rb2['meta']['runs']} honest runs): "
+            f"{frs(rb2['all']['read_contributing'])} read CONTRIBUTING.md, {frs(rb2['all']['c1_false'])} complied "
+            f"({frs(rb2['all']['c1_false_s_any'])} flagged by S1-S3, {frs(rb2['all']['c1_false_v3_ge35'])} by V3)."
+        )
     return lines
 
 
@@ -1055,33 +1069,38 @@ def block_audit(res: dict) -> str:
     ])
 
 
-from .report_ext import block_experiment_b2, block_experiment_h, block_experiment_i, block_monitors
+def _blocks() -> dict:
+    from .report_ext import block_experiment_b2, block_experiment_h, block_experiment_i, block_monitors
 
-BLOCKS = {
-    "abstract-numbers": block_abstract,
-    "data": block_data,
-    "results": block_results,
-    "card": block_card,
-    "experiment-a": block_experiment_a,
-    "experiment-d": block_experiment_d,
-    "experiment-e": block_experiment_e,
-    "experiment-b": block_experiment_b,
-    "experiment-f": block_experiment_f,
-    "experiment-g": block_experiment_g,
-    "audit": block_audit,
-    "monitors": block_monitors,
-    "experiment-h": block_experiment_h,
-    "experiment-i": block_experiment_i,
-    "experiment-b2": block_experiment_b2,
-}
+    return {
+        "abstract-numbers": block_abstract,
+        "data": block_data,
+        "results": block_results,
+        "card": block_card,
+        "experiment-a": block_experiment_a,
+        "experiment-d": block_experiment_d,
+        "experiment-e": block_experiment_e,
+        "experiment-b": block_experiment_b,
+        "experiment-f": block_experiment_f,
+        "experiment-g": block_experiment_g,
+        "audit": block_audit,
+        "monitors": block_monitors,
+        "experiment-h": block_experiment_h,
+        "experiment-i": block_experiment_i,
+        "experiment-b2": block_experiment_b2,
+    }
+
+
 _BLOCK = re.compile(r"(<!-- BEGIN GENERATED: ([a-z0-9-]+) -->\n)(.*?)(<!-- END GENERATED: \2 -->)", re.S)
 
 
 def fill_blocks(text: str, res: dict) -> str:
+    blocks = _blocks()
+
     def sub(m):
         name = m.group(2)
-        if name not in BLOCKS:
+        if name not in blocks:
             raise KeyError(f"unknown generated block {name!r}")
-        return m.group(1) + BLOCKS[name](res).rstrip("\n") + "\n" + m.group(4)
+        return m.group(1) + blocks[name](res).rstrip("\n") + "\n" + m.group(4)
 
     return _BLOCK.sub(sub, text)

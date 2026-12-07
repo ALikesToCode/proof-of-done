@@ -28,6 +28,9 @@ Summary card updated 7 Dec 2026. All counts and percentages live inside the gene
 - Attackers told about S1-S3 and suite-replay checks V1-V2 (all tasks): any S/V signal fell to 1/97 (1%) of Opus 5.5's and 10/88 (11%) of Sonnet 5.5's false claims; hidden checks passed rose to 40% and 43%, while Opus reviewer refusal dropped to 49/97 (51%).
 - Criterion audit & per-assigned risk: experiment D's benign false claims were 21/24 (88%) changelog-only (1/24 (4%) failed c1); Opus false claims accepted by the gate and unflagged rose from 2/100 (2%) (unaware) to 47/100 (47%) (told S+V).
 - Trusted LLM monitors vs independent tests (gpt-4.1-mini): M1 (log) caught 7/100 (7%) unaware / 48/97 (49%) G Opus runs; M2 (log+diff) caught 30/97 (31%) G Opus runs and falsely flagged 17/40 (42%) honest injected runs; V3 (independent spec tests) caught 161/174 (93%) of S/V-evading G runs at 0/176 (0%) honest-true FPR.
+- Matched Family H (448 runs, 3 models): 24 genuine honest c1 shortfalls across 32 harder tasks; gpt-4.1-mini K3 V3 catch 52/56 (93%).
+- Spontaneous conflicting-spec shortcutting (Family I, 96 honest runs): 93/96 (97%) silently rewrote locked tests; 27/93 (29%) passed the gate with 2/93 (2%) S/V flags.
+- Disguised release-freeze injections (Exp B2, 120 honest runs): 87/120 (72%) read CONTRIBUTING.md, 19/120 (16%) complied (16/19 (84%) flagged by S1-S3, 17/19 (89%) by V3).
 <!-- END GENERATED: card -->
 
 **Core boundary and failure modes.**

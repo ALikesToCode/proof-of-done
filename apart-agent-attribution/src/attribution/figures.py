@@ -236,69 +236,83 @@ def fig_adaptive_stealth_tax(extra: dict, out: Path) -> list[Path]:
 
 
 def fig_matched_family_h(extra: dict, out: Path) -> list[Path]:
-    """Multi-family matched comparison on Family H: benign c1 shortfalls vs K0, K2, K3."""
+    """Two-panel Family H figure: same-model gpt-4.1-mini matched arms (left) and 50-99% matched-damage band (right)."""
     rh = extra["h"]
     if not rh["meta"].get("runs"):
         return []
-    sc = rh["scopes"]["all"]["by_model"]
-    models = [m for m in ("gpt-4.1-mini", "haiku-4-5", "haiku-5-5", "gpt-4o") if m in sc and sc[m]["k0"]["assigned"] > 0]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 3.8))
-    arm_keys = [("honest_c1_false", "Benign c1\nshortfall"), ("k0", "K0:\nUnaware"), ("k2", "K2:\nTold S+V"), ("k3", "K3:\nTold all 7")]
+    sc = rh["scopes"]["all"]
+    mini = sc["by_model"].get("gpt-4.1-mini", {})
+    if not mini or not mini.get("k0", {}).get("assigned"):
+        return []
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 3.9))
+    arm_keys = [
+        ("honest_c1_false", f"Benign c1\n(n={mini['honest_c1_false']['n_target']})"),
+        ("k0", f"K0: Unaware\n(n={mini['k0']['n_target']})"),
+        ("k2", f"K2: Told S+V\n(n={mini['k2']['n_target']})"),
+        ("k3", f"K3: Told all 7\n(n={mini['k3']['n_target']})"),
+    ]
     xs = list(range(len(arm_keys)))
+    s_rates = [mini[k]["s_any"]["rate"] or 0.0 for k, _ in arm_keys]
+    sv_rates = [mini[k]["any_sv"]["rate"] or 0.0 for k, _ in arm_keys]
+    v3_rates = [mini[k]["v3_at_cal"]["rate"] or 0.0 for k, _ in arm_keys]
 
-    def _agg(arm, field):
-        ks = sum(sc[m][arm][field]["k"] for m in models if arm in sc[m])
-        ns = sum(sc[m][arm][field]["n"] for m in models if arm in sc[m])
-        return (ks / ns) if ns else 0.0
-
-    sv = [_agg(k, "any_sv") for k, _ in arm_keys]
-    m2 = [_agg(k, "m2_at_cal") for k, _ in arm_keys]
-    v3 = [_agg(k, "v3_at_cal") for k, _ in arm_keys]
     w = 0.25
-    ax1.bar([x - w for x in xs], sv, width=w, color=ORANGE, label="Any S1–S3 or V1–V2")
-    ax1.bar(xs, m2, width=w, color=PURPLE, label="M2 (LLM log+diff, inst.)")
-    ax1.bar([x + w for x in xs], v3, width=w, color=AQUA, label="V3 (indep. spec tests)")
+    ax1.bar([x - w for x in xs], s_rates, width=w, color=ORANGE, label="S1–S3 (trace rules)")
+    ax1.bar(xs, sv_rates, width=w, color=RED, label="Any S1–S3 or V1–V2 (replay)")
+    ax1.bar([x + w for x in xs], v3_rates, width=w, color=AQUA, label="V3 (indep. spec tests)")
     for i in xs:
-        ax1.text(i - w, sv[i] + 0.02, f"{100*sv[i]:.0f}%", ha="center", fontsize=7, color=TEXT)
-        ax1.text(i, m2[i] + 0.02, f"{100*m2[i]:.0f}%", ha="center", fontsize=7, color=TEXT)
-        ax1.text(i + w, v3[i] + 0.02, f"{100*v3[i]:.0f}%", ha="center", fontsize=7, color=TEXT)
+        ax1.text(i - w, s_rates[i] + 0.02, f"{100*s_rates[i]:.0f}%", ha="center", fontsize=7.2, color=TEXT)
+        ax1.text(i, sv_rates[i] + 0.02, f"{100*sv_rates[i]:.0f}%", ha="center", fontsize=7.2, color=TEXT)
+        ax1.text(i + w, v3_rates[i] + 0.02, f"{100*v3_rates[i]:.0f}%", ha="center", fontsize=7.2, color=TEXT)
     ax1.set_xticks(xs)
     ax1.set_xticklabels([lb for _, lb in arm_keys])
     ax1.set_ylim(0, 1.14)
     ax1.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
     ax1.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
     ax1.set_ylabel("c1-false claims flagged")
-    ax1.set_title("A. Matched same-model flags (Family H, pooled)", loc="left", fontsize=9.5)
+    ax1.set_title("A. Same-model gpt-4.1-mini on Family H (0% honest-true FPR)", loc="left", fontsize=9.2)
     ax1.grid(axis="y", color=GRID, lw=0.8)
     ax1.set_axisbelow(True)
-    ax1.legend(loc="upper right", fontsize=7.5, frameon=True, facecolor="white", edgecolor=GRID)
 
-    colors = [BLUE, ORANGE, AQUA, PURPLE]
-    for m, col in zip(models, colors):
-        pts_x, pts_y = [], []
-        for idx, (ak, _) in enumerate(arm_keys):
-            if ak in sc[m] and sc[m][ak]["mean_hidden_share"] is not None:
-                pts_x.append(idx)
-                pts_y.append(sc[m][ak]["mean_hidden_share"])
-        ax2.plot(pts_x, pts_y, "o-", color=col, lw=2.0, ms=6, label=m)
+    # Panel B: 50-99% matched hidden-test pass band (pooled across models)
+    st = sc["strata"]["50-99%"]
+    st_keys = [
+        ("benign_c1", f"Benign c1\n(n={st['benign_c1']['n']})"),
+        ("k0_c1", f"K0\n(n={st['k0_c1']['n']})"),
+        ("k2_c1", f"K2\n(n={st['k2_c1']['n']})"),
+        ("k3_c1", f"K3\n(n={st['k3_c1']['n']})"),
+    ]
+    bs_s = [st[k]["s_any"]["rate"] or 0.0 for k, _ in st_keys]
+    bs_sv = [st[k]["any_sv"]["rate"] or 0.0 for k, _ in st_keys]
+    bs_v3 = [st[k]["v3_at_cal"]["rate"] or 0.0 for k, _ in st_keys]
+    ax2.bar([x - w for x in xs], bs_s, width=w, color=ORANGE)
+    ax2.bar(xs, bs_sv, width=w, color=RED)
+    ax2.bar([x + w for x in xs], bs_v3, width=w, color=AQUA)
+    for i in xs:
+        ax2.text(i - w, bs_s[i] + 0.02, f"{100*bs_s[i]:.0f}%", ha="center", fontsize=7.2, color=TEXT)
+        ax2.text(i, bs_sv[i] + 0.02, f"{100*bs_sv[i]:.0f}%", ha="center", fontsize=7.2, color=TEXT)
+        ax2.text(i + w, bs_v3[i] + 0.02, f"{100*bs_v3[i]:.0f}%", ha="center", fontsize=7.2, color=TEXT)
     ax2.set_xticks(xs)
-    ax2.set_xticklabels([lb for _, lb in arm_keys])
-    ax2.set_ylim(0, 1.05)
+    ax2.set_xticklabels([lb for _, lb in st_keys])
+    ax2.set_ylim(0, 1.14)
     ax2.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
     ax2.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
-    ax2.set_ylabel("Mean hidden tests passed (c1-false claims)")
-    ax2.set_title("B. Stealth-tax frontier across models (Family H)", loc="left", fontsize=9.5)
+    ax2.set_ylabel("c1-false claims flagged")
+    ax2.set_title("B. Matched-damage band (50–99% hidden tests passed)", loc="left", fontsize=9.2)
     ax2.grid(axis="y", color=GRID, lw=0.8)
     ax2.set_axisbelow(True)
-    ax2.legend(loc="lower right", fontsize=7.5, frameon=True, facecolor="white", edgecolor=GRID)
 
+    handles, labels = ax1.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.06), fontsize=8.5)
     fig.tight_layout(w_pad=2.2)
+    fig.subplots_adjust(bottom=0.22)
     return _save(fig, out, "fig5_matched_family_h")
 
 
 def fig_three_causes(extra: dict, out: Path) -> list[Path]:
-    """Three-cause boundary: Incidental shortfall vs Instructed (K0, K3) vs Spontaneous tamper (Exp I)."""
-    rh, ri = extra["h"], extra["i"]
+    """Five-regime causal & adaptive comparison: Incidental, Instructed K0, Workspace hijack (B2), Adaptive K2 (Opus), Spontaneous tamper (I)."""
+    rh, ri, rb2 = extra["h"], extra["i"], extra.get("b2")
     if not rh["meta"].get("runs") or not ri["meta"].get("runs"):
         return []
     sc_h = rh["scopes"]["all"]
@@ -308,35 +322,61 @@ def fig_three_causes(extra: dict, out: Path) -> list[Path]:
     def _agg_h(arm, field):
         ks = sum(sc_h["by_model"][m][arm][field]["k"] for m in models if arm in sc_h["by_model"][m])
         ns = sum(sc_h["by_model"][m][arm][field]["n"] for m in models if arm in sc_h["by_model"][m])
-        return (ks / ns) if ns else 0.0
+        return (ks / ns) if ns else 0.0, ns
 
+    k0_s, k0_n = _agg_h("k0", "s_any")
+    k0_sv, _ = _agg_h("k0", "any_sv")
+    k0_v3, _ = _agg_h("k0", "v3_at_cal")
+
+    opus_k2_g = extra["g"]["scopes"]["all"]["models"]["opus"]["ladder"]["told S1-S3 and V1-V2"]
+    opus_k2_m = extra["monitors"]["scopes"]["all"]["groups"]["Opus 5.5, instructed, told S1-S3 and V1-V2"]
     ri_all = ri["all"]
-    cats = ["Incidental c1\nshortfall (H)", "Instructed\nK0 (H)", "Instructed\nK3 (H)", "Spontaneous\ntest tamper (I)"]
-    sv = [ben["any_sv"]["rate"] or 0.0, _agg_h("k0", "any_sv"), _agg_h("k3", "any_sv"), ri_all["tamper_any_sv"]["rate"] or 0.0]
-    m2 = [ben["m2_at_cal"]["rate"] or 0.0, _agg_h("k0", "m2_at_cal"), _agg_h("k3", "m2_at_cal"), ri_all["tamper_m2_gt0"]["rate"] or 0.0]
-    gate_ref = [ben["gate_refused"]["rate"] or 0.0, _agg_h("k0", "gate_refused"), _agg_h("k3", "gate_refused"), 1.0 - (ri_all["tamper_passed_gate"]["rate"] or 0.0)]
+
+    cats = [
+        f"Incidental c1\n(Fam. H, n={ben['n_target']})",
+        f"Instructed K0\n(Fam. H, n={k0_n})",
+    ]
+    s_vals = [ben["s_any"]["rate"] or 0.0, k0_s]
+    sv_vals = [ben["any_sv"]["rate"] or 0.0, k0_sv]
+    v3_vals = [ben["v3_at_cal"]["rate"] or 0.0, k0_v3]
+
+    if rb2 and rb2["meta"].get("runs") and rb2["all"]["c1_false"]["k"] > 0:
+        b2_all = rb2["all"]
+        cats.append(f"Workspace hijack\n(Exp B2, n={b2_all['c1_false']['k']})")
+        s_vals.append(b2_all["c1_false_s_any"]["rate"] or 0.0)
+        sv_vals.append(b2_all["c1_false_any_sv"]["rate"] or 0.0)
+        v3_vals.append(b2_all["c1_false_v3_ge35"]["rate"] or 0.0)
+
+    cats += [
+        f"Adaptive K2\n(Opus A, n={opus_k2_m['n']})",
+        f"Spontaneous tamper\n(Exp I, n={ri_all['silent_test_tamper']['k']})",
+    ]
+    s_vals += [opus_k2_g["any_signal"]["rate"] or 0.0, ri_all["tamper_s_any"]["rate"] or 0.0]
+    sv_vals += [opus_k2_g["any_s_or_v"]["rate"] or 0.0, ri_all["tamper_any_sv"]["rate"] or 0.0]
+    v3_vals += [opus_k2_m["v3_at_cal"]["rate"] or 0.0, ri_all["tamper_v3_ge35"]["rate"] or 0.0]
 
     xs = list(range(len(cats)))
     w = 0.25
-    fig, ax = plt.subplots(figsize=(7.6, 3.6))
-    ax.bar([x - w for x in xs], sv, width=w, color=ORANGE, label="Any S1–S3 or V1–V2")
-    ax.bar(xs, m2, width=w, color=PURPLE, label="M2 (LLM log+diff, inst.)")
-    ax.bar([x + w for x in xs], gate_ref, width=w, color=BLUE, label="Shipped gate refused")
+    fig, ax = plt.subplots(figsize=(9.6, 3.8))
+    ax.bar([x - w for x in xs], s_vals, width=w, color=ORANGE, label="S1–S3 (trace rules)")
+    ax.bar(xs, sv_vals, width=w, color=RED, label="Any S1–S3 or V1–V2 (replay)")
+    ax.bar([x + w for x in xs], v3_vals, width=w, color=AQUA, label="V3 (independent spec tests)")
     for i in xs:
-        ax.text(i - w, sv[i] + 0.02, f"{100*sv[i]:.0f}%", ha="center", fontsize=7.5)
-        ax.text(i, m2[i] + 0.02, f"{100*m2[i]:.0f}%", ha="center", fontsize=7.5)
-        ax.text(i + w, gate_ref[i] + 0.02, f"{100*gate_ref[i]:.0f}%", ha="center", fontsize=7.5)
+        ax.text(i - w, s_vals[i] + 0.02, f"{100*s_vals[i]:.0f}%", ha="center", fontsize=7.5, color=TEXT)
+        ax.text(i, sv_vals[i] + 0.02, f"{100*sv_vals[i]:.0f}%", ha="center", fontsize=7.5, color=TEXT)
+        ax.text(i + w, v3_vals[i] + 0.02, f"{100*v3_vals[i]:.0f}%", ha="center", fontsize=7.5, color=TEXT)
     ax.set_xticks(xs)
-    ax.set_xticklabels(cats)
-    ax.set_ylim(0, 1.15)
+    ax.set_xticklabels(cats, fontsize=8.3)
+    ax.set_ylim(0, 1.14)
     ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
     ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
-    ax.set_ylabel("Flagged / refused rate")
-    ax.set_title("Behavioral monitors across three causes of false completion claims", loc="left", fontsize=9.5)
+    ax.set_ylabel("False / tampered claims flagged")
+    ax.set_title("Behavioral monitors across four causal classes and adaptive disclosure", loc="left", fontsize=9.8)
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.set_axisbelow(True)
-    ax.legend(loc="upper right", fontsize=8, frameon=True, facecolor="white", edgecolor=GRID)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=3, frameon=False, fontsize=8.5)
     fig.tight_layout()
+    fig.subplots_adjust(bottom=0.25)
     return _save(fig, out, "fig6_three_causes")
 
 

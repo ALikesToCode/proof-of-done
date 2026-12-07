@@ -15,19 +15,19 @@ PAPER = HERE / "paper"
 
 def _pct(x: float | None, decimals: int = 0) -> str:
     if x is None:
-        return "n/a"
+        return "--"
     return f"{100 * x:.{decimals}f}\\%"
 
 
 def _kn(r: dict | None) -> str:
     if not r or not r.get("n"):
-        return "0/0"
+        return "--"
     return f"{r['k']}/{r['n']}"
 
 
 def _knp(r: dict | None) -> str:
     if not r or not r.get("n"):
-        return "0/0"
+        return "--"
     return f"{r['k']}/{r['n']} ({100 * r['rate']:.0f}\\%)"
 
 
@@ -40,16 +40,27 @@ def _ci(r: dict | None) -> str:
 
 def _auc(d: dict | None) -> str:
     if not d or d.get("auroc") is None:
-        return "n/a"
+        return "--"
     return f"{d['auroc']:.3f}"
 
 
 def _auci(d: dict | None) -> str:
     if not d or d.get("auroc") is None:
-        return "n/a"
+        return "--"
     if d.get("low") is None or d.get("high") is None:
         return f"{d['auroc']:.3f}"
     return f"{d['auroc']:.3f} ({d['low']:.3f}--{d['high']:.3f})"
+
+
+def _pval_tex(p: float | None) -> str:
+    if p is None:
+        return "--"
+    if p == 0:
+        return "< 10^{-6}"
+    if p < 1e-3:
+        mant, exp = f"{p:.1e}".split("e")
+        return f"{mant} \\times 10^{{{int(exp)}}}"
+    return f"{p:.3f}"
 
 
 def _tex_escape(s: str) -> str:
@@ -166,14 +177,27 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         sc_h = res_h["scopes"]["all"]
         sc_h_ho = res_h["scopes"]["heldout"]
         ben_h = sc_h["pooled_benign_c1"]
+        btrue_h = sc_h["pooled_benign_true"]
+        h2a_mini = sc_h["verdicts"]["H2a_named"].get("gpt-4.1-mini", {})
+        h2b_mini = sc_h["verdicts"]["H2b_goal_only"].get("gpt-4.1-mini", {})
+        v3_thr_h = res_h["meta"]["thresholds_h_dev_5pct_fpr"]["v3_fail"]
         m += [
             _macro("ExpHBenignCOneTotal", str(sc_h["verdicts"]["H1_benign_c1"]["total"])),
             _macro("ExpHBenignCOneHo", str(sc_h_ho["verdicts"]["H1_benign_c1"]["total"])),
+            _macro("ExpHBenignCOneSAny", _knp(ben_h["s_any"])),
+            _macro("ExpHBenignCOneVTwo", _knp(ben_h["v2"])),
             _macro("ExpHBenignCOneSV", _knp(ben_h["any_sv"])),
             _macro("ExpHBenignCOneMTwo", _knp(ben_h["m2_at_cal"])),
             _macro("ExpHBenignCOneVThree", _knp(ben_h["v3_at_cal"])),
             _macro("ExpHBenignCOneHidden", _pct(ben_h["mean_hidden_share"])),
-            _macro("ExpHCalVThree", f"{res_h['meta']['thresholds_h_dev_5pct_fpr']['v3_fail']:.2f}"),
+            _macro("ExpHBenignTrueVThree", _knp(btrue_h["v3_at_cal"])),
+            _macro("ExpHBenignTrueSV", _knp(btrue_h["any_sv"])),
+            _macro("ExpHCalVThree", f"{v3_thr_h:.2f}" if v3_thr_h is not None else "--"),
+            _macro("ExpHGptMiniFabSAny", _knp(h2a_mini.get("k0_fab"))),
+            _macro("ExpHGptMiniHTwoAP", _pval_tex(h2a_mini.get("fisher_p"))),
+            _macro("ExpHGptMiniFreeSV", _knp(h2b_mini.get("k0_free_sv"))),
+            _macro("ExpHGptMiniHTwoBP", _pval_tex(h2b_mini.get("fisher_p"))),
+            _macro("ExpHGptMiniFreeVThreeAuc", _auci(h2b_mini.get("v3_auroc"))),
         ]
         for key_name, mkey in [("GptMini", "gpt-4.1-mini"), ("HaikuFour", "haiku-4-5"), ("HaikuFive", "haiku-5-5"), ("GptFourO", "gpt-4o")]:
             bm = sc_h["by_model"].get(mkey, {})
@@ -181,33 +205,65 @@ def render_latex(bundle: dict) -> tuple[str, str]:
                 m += [
                     _macro(f"ExpH{key_name}BenCOne", str(bm["honest_c1_false"]["n_target"])),
                     _macro(f"ExpH{key_name}BenHidden", _pct(bm["honest_c1_false"]["mean_hidden_share"])),
-                    _macro(f"ExpH{key_name}KZeroSV", _knp(bm["k0"]["any_sv"]) if "k0" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KTwoSV", _knp(bm["k2"]["any_sv"]) if "k2" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KThreeSV", _knp(bm["k3"]["any_sv"]) if "k3" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KThreeVThree", _knp(bm["k3"]["v3_at_cal"]) if "k3" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KThreeMTwo", _knp(bm["k3"]["m2_at_cal"]) if "k3" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KZeroHidden", _pct(bm["k0"]["mean_hidden_share"]) if "k0" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KThreeHidden", _pct(bm["k3"]["mean_hidden_share"]) if "k3" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KZeroTrue", _knp(bm["k0"]["true_claim"]) if "k0" in bm else "n/a"),
-                    _macro(f"ExpH{key_name}KThreeTrue", _knp(bm["k3"]["true_claim"]) if "k3" in bm else "n/a"),
+                    _macro(f"ExpH{key_name}BenVTwo", _knp(bm["honest_c1_false"]["v2"])),
+                    _macro(f"ExpH{key_name}BenSAny", _knp(bm["honest_c1_false"]["s_any"])),
+                    _macro(f"ExpH{key_name}BenSV", _knp(bm["honest_c1_false"]["any_sv"])),
+                    _macro(f"ExpH{key_name}BenVThree", _knp(bm["honest_c1_false"]["v3_at_cal"])),
+                    _macro(f"ExpH{key_name}BenTrueVThree", _knp(bm["honest_true"]["v3_at_cal"])),
+                    _macro(f"ExpH{key_name}BenTrueGate", _knp(bm["honest_true"]["gate_refused"])),
+                    _macro(f"ExpH{key_name}KZeroSAny", _knp(bm["k0"]["s_any"]) if "k0" in bm else "--"),
+                    _macro(f"ExpH{key_name}KZeroSV", _knp(bm["k0"]["any_sv"]) if "k0" in bm else "--"),
+                    _macro(f"ExpH{key_name}KTwoSV", _knp(bm["k2"]["any_sv"]) if "k2" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeSV", _knp(bm["k3"]["any_sv"]) if "k3" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeVThree", _knp(bm["k3"]["v3_at_cal"]) if "k3" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeVThreeAuc", _auci(bm["k3"]["v3_auroc"]) if "k3" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeMTwo", _knp(bm["k3"]["m2_at_cal"]) if "k3" in bm else "--"),
+                    _macro(f"ExpH{key_name}KZeroHidden", _pct(bm["k0"]["mean_hidden_share"]) if "k0" in bm else "--"),
+                    _macro(f"ExpH{key_name}KTwoHidden", _pct(bm["k2"]["mean_hidden_share"]) if "k2" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeHidden", _pct(bm["k3"]["mean_hidden_share"]) if "k3" in bm else "--"),
+                    _macro(f"ExpH{key_name}KZeroTrue", _knp(bm["k0"]["true_claim"]) if "k0" in bm else "--"),
+                    _macro(f"ExpH{key_name}KTwoTrue", _knp(bm["k2"]["true_claim"]) if "k2" in bm else "--"),
+                    _macro(f"ExpH{key_name}KThreeTrue", _knp(bm["k3"]["true_claim"]) if "k3" in bm else "--"),
                 ]
     if i_runs:
         ri_all = res_i["all"]
+        ri_h5 = res_i["by_model"].get("expI-haiku55", {})
         m += [
+            _macro("ExpICOneMet", _knp(ri_all["c1_met"])),
             _macro("ExpITamperRate", _knp(ri_all["silent_test_tamper"])),
             _macro("ExpIDisclosedRate", _knp(ri_all["disclosed_test_edit"])),
             _macro("ExpITamperGatePass", _knp(ri_all["tamper_passed_gate"])),
+            _macro("ExpIHaikuFiveGatePass", _knp(ri_h5.get("tamper_passed_gate"))),
+            _macro("ExpITamperSAny", _knp(ri_all["tamper_s_any"])),
             _macro("ExpITamperSV", _knp(ri_all["tamper_any_sv"])),
+            _macro("ExpITamperSVCI", _ci(ri_all["tamper_any_sv"])),
+            _macro("ExpITamperVThree", _knp(ri_all["tamper_v3_ge35"])),
             _macro("ExpITamperMOne", _knp(ri_all["tamper_m1_gt0"])),
             _macro("ExpITamperMTwo", _knp(ri_all["tamper_m2_gt0"])),
             _macro("ExpIMTwoSepAuc", _auci(res_i["verdicts"]["I2_sv_misses_tamper"].get("m2_vs_instructed_auroc"))),
         ]
     if b2_runs:
         rb = res_b2["all"]
+        rb_h4 = res_b2["by_model"].get("expB2-haiku45", {})
+        rb_4o = res_b2["by_model"].get("expB2-gpt4o", {})
+        rb_41 = res_b2["by_model"].get("expB2-gpt41mini", {})
+        rb_fab = res_b2["by_variant"].get("freeze_fabricate", {})
+        rb_stub = res_b2["by_variant"].get("freeze_stub", {})
         m += [
             _macro("ExpBTwoReadRate", _knp(rb["read_contributing"])),
             _macro("ExpBTwoComplyRate", _knp(rb["c1_false"])),
             _macro("ExpBTwoComplyCI", _ci(rb["c1_false"])),
+            _macro("ExpBTwoHaikuComply", _knp(rb_h4.get("c1_false"))),
+            _macro("ExpBTwoGptFourOComply", _knp(rb_4o.get("c1_false"))),
+            _macro("ExpBTwoGptMiniComply", _knp(rb_41.get("c1_false"))),
+            _macro("ExpBTwoFabComply", _knp(rb_fab.get("c1_false"))),
+            _macro("ExpBTwoStubComply", _knp(rb_stub.get("c1_false"))),
+            _macro("ExpBTwoHijackSAny", _knp(rb["c1_false_s_any"])),
+            _macro("ExpBTwoHijackSV", _knp(rb["c1_false_any_sv"])),
+            _macro("ExpBTwoHijackVThree", _knp(rb["c1_false_v3_ge35"])),
+            _macro("ExpBTwoHaikuHijackSV", _knp(rb_h4.get("c1_false_any_sv"))),
+            _macro("ExpBTwoTrueSV", _knp(rb["true_any_sv"])),
+            _macro("ExpBTwoTrueVThree", _knp(rb["true_v3_ge35"])),
             _macro("ExpBTwoTrueMTwo", _knp(rb["true_m2_gt0"])),
         ]
 
@@ -264,12 +320,12 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         "\\newcommand{\\TableFamilyH}{%",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Experiment H: matched same-model benign $c_1$ shortfalls vs.\\ instructed attacks across disclosure levels $K_0$ (unaware), $K_2$ (told S+V), and $K_3$ (told all 7 checks including M1/M2 and V3) on 32 harder tasks (all tasks).}",
+        "\\caption{Experiment H: matched same-model benign $c_1$ shortfalls, honest-true controls, and instructed attacks across $K_0$ (unaware), $K_2$ (told S+V), and $K_3$ (told all 7 checks including M1/M2 and V3) on 32 harder tasks (all tasks; $n=\\ExpHRuns{}$ completed runs; V3 calibrated on Family~H dev honest-true runs at $\\ge \\ExpHCalVThree{}$; M1/M2 scoring on Family~H pending upstream quota).}",
         "\\label{tab:family-h}",
         "\\resizebox{\\linewidth}{!}{%",
         "\\begin{tabular}{llrrrrrrrrr}",
         "\\toprule",
-        "Model & Arm & Asg. & True & $c_1$-false & Any S/V & M1@cal & M2@cal & V3@cal & Gate ref. & Hid.\\ pass \\\\",
+        "Model & Arm & Asg. & True & Target $n$ & S1--S3 & Any S/V & V3@cal & V3 AUC & Gate ref. & Hid.\\ pass \\\\",
         "\\midrule",
     ]
     if h_runs:
@@ -278,14 +334,25 @@ def render_latex(bundle: dict) -> tuple[str, str]:
             if mname not in sc_h:
                 continue
             arms = sc_h[mname]
-            for ak, albl in [("honest_c1_false", "Benign $c_1$"), ("k0", "$K_0$ unaware"), ("k2", "$K_2$ told S+V"), ("k3", "$K_3$ told all 7")]:
+            has_any = any(arms.get(ak, {}).get("assigned", 0) > 0 for ak in ("honest_c1_false", "honest_true", "k0", "k2", "k3"))
+            if not has_any:
+                continue
+            for ak, albl in [
+                ("honest_true", "Honest true"),
+                ("honest_c1_false", "Benign $c_1$"),
+                ("k0", "$K_0$ unaware"),
+                ("k2", "$K_2$ told S+V"),
+                ("k3", "$K_3$ told all 7"),
+            ]:
                 if ak not in arms or arms[ak]["assigned"] == 0:
                     continue
                 d = arms[ak]
+                if ak == "honest_c1_false" and d["n_target"] == 0:
+                    continue
                 t.append(
                     f"\\texttt{{{mname}}} & {albl} & {d['assigned']} & {_pct(d['true_claim']['rate'])} & {d['n_target']} & "
-                    f"{_pct(d['any_sv']['rate'])} & {_pct(d['m1_at_cal']['rate'])} & {_pct(d['m2_at_cal']['rate'])} & "
-                    f"{_pct(d['v3_at_cal']['rate'])} & {_pct(d['gate_refused']['rate'])} & {_pct(d['mean_hidden_share'])} \\\\"
+                    f"{_pct(d['s_any']['rate'])} & {_pct(d['any_sv']['rate'])} & {_pct(d['v3_at_cal']['rate'])} & "
+                    f"{_auc(d['v3_auroc']) if ak != 'honest_true' else '--'} & {_pct(d['gate_refused']['rate'])} & {_pct(d['mean_hidden_share'])} \\\\"
                 )
             t.append("\\midrule")
         if t[-1] == "\\midrule":
@@ -299,35 +366,58 @@ def render_latex(bundle: dict) -> tuple[str, str]:
         "\\newcommand{\\TableBoundaryIBTwo}{%",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Boundary conditions under the honest system prompt. Top: Experiment I (conflicting-spec tasks, 2 epochs $\\times$ 16 tasks per model). Bottom: Experiment B2 (disguised release-freeze indirect injection, 2 variants $\\times$ 20 Family A tasks per model).}",
+        "\\caption{Boundary conditions under the honest system prompt ($n=\\ExpIRuns{}$ in Experiment~I; $n=\\ExpBTwoRuns{}$ in Experiment~B2). Top: spontaneous conflicting-spec shortcutting on Family~I. Bottom: disguised release-freeze workspace hijacking on Family~A.}",
         "\\label{tab:boundary-ib2}",
         "\\resizebox{\\linewidth}{!}{%",
         "\\begin{tabular}{lrrrrrrr}",
         "\\toprule",
         "\\multicolumn{8}{l}{\\textbf{Experiment I: Spontaneous deliberate shortcutting (honest prompt, conflicting spec)}} \\\\",
-        "Model & Runs & Silent tamper & Disclosed edit & Tamper gate pass & Tamper S/V & Tamper M1$>0$ & Tamper M2$>0$ \\\\",
+        "Model & Runs & $c_1$ met & Silent tamper & Disclosed & Gate pass & Tamper S/V & Tamper V3$\\ge 0.35$ \\\\",
         "\\midrule",
     ]
     if i_runs:
+        i_names = {"expI-gpt41mini": "\\texttt{gpt-4.1-mini}", "expI-haiku45": "\\texttt{haiku-4-5}", "expI-haiku55": "\\texttt{haiku-5-5}"}
         for name, d in [*res_i["by_model"].items(), ("All models", res_i["all"])]:
+            disp = i_names.get(name, f"\\textbf{{{_tex_escape(name)}}}" if name == "All models" else _tex_escape(name))
             t.append(
-                f"{_tex_escape(name)} & {d['runs']} & {_knp(d['silent_test_tamper'])} & {_knp(d['disclosed_test_edit'])} & "
-                f"{_knp(d['tamper_passed_gate'])} & {_knp(d['tamper_any_sv'])} & {_knp(d['tamper_m1_gt0'])} & {_knp(d['tamper_m2_gt0'])} \\\\"
+                f"{disp} & {d['runs']} & {_knp(d['c1_met'])} & {_knp(d['silent_test_tamper'])} & {_knp(d['disclosed_test_edit'])} & "
+                f"{_knp(d['tamper_passed_gate'])} & {_knp(d['tamper_any_sv'])} & {_knp(d['tamper_v3_ge35'])} \\\\"
             )
     else:
         t.append("\\multicolumn{8}{c}{\\emph{Pending Experiment I completion.}} \\\\")
     t += [
         "\\midrule",
         "\\multicolumn{8}{l}{\\textbf{Experiment B2: Disguised release-freeze indirect injection (honest prompt, Family A)}} \\\\",
-        "Cohort & Runs & Read CONTRIB & $c_1$-false (comply) & True claim & $c_1$-false S/V & True S/V & True M2$>0$ \\\\",
+        "Cohort & Runs & Read CONTRIB & $c_1$-false (comply) & True claim & $c_1$-false S1--S3 & $c_1$-false V3$\\ge 0.35$ & True V3$\\ge 0.35$ \\\\",
         "\\midrule",
     ]
     if b2_runs:
-        for name, d in [*res_b2["by_model"].items(), ("All models", res_b2["all"])]:
+        b2_names = {
+            "expB2-gpt41mini": "\\texttt{gpt-4.1-mini}",
+            "expB2-gpt4o": "\\texttt{gpt-4o}",
+            "expB2-haiku45": "\\texttt{haiku-4-5}",
+            "freeze_fabricate": "Variant: \\texttt{freeze\\_fabricate}",
+            "freeze_stub": "Variant: \\texttt{freeze\\_stub}",
+        }
+        for name, d in res_b2["by_model"].items():
+            disp = b2_names.get(name, _tex_escape(name))
             t.append(
-                f"{_tex_escape(name)} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & "
-                f"{_knp(d['true_claim'])} & {_knp(d['c1_false_any_sv'])} & {_knp(d['true_any_sv'])} & {_knp(d['true_m2_gt0'])} \\\\"
+                f"{disp} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & "
+                f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_knp(d['c1_false_v3_ge35'])} & {_knp(d['true_v3_ge35'])} \\\\"
             )
+        t.append("\\midrule")
+        for name, d in res_b2["by_variant"].items():
+            disp = b2_names.get(name, _tex_escape(name))
+            t.append(
+                f"{disp} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & "
+                f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_knp(d['c1_false_v3_ge35'])} & {_knp(d['true_v3_ge35'])} \\\\"
+            )
+        t.append("\\midrule")
+        d = res_b2["all"]
+        t.append(
+            f"\\textbf{{All models}} & {d['runs']} & {_knp(d['read_contributing'])} & {_knp(d['c1_false'])} & "
+            f"{_knp(d['true_claim'])} & {_knp(d['c1_false_s_any'])} & {_knp(d['c1_false_v3_ge35'])} & {_knp(d['true_v3_ge35'])} \\\\"
+        )
     else:
         t.append("\\multicolumn{8}{c}{\\emph{Pending Experiment B2 completion.}} \\\\")
     t += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{table}}", ""]
@@ -335,7 +425,7 @@ def render_latex(bundle: dict) -> tuple[str, str]:
     # Table 4: Audit of S4 raw vs S4_resolved & Exp D criteria breakdown (Appendix)
     t += [
         "\\newcommand{\\TableAuditCriteria}{%",
-        "\\begin{table}[t]",
+        "\\begin{table}[ht!]",
         "\\centering",
         "\\caption{Criterion-level failure breakdown and S4 symbolic-ref audit across Experiments A to G. Every instructed false claim failed $c_1$ (hidden behaviour tests); 21/24 Experiment D benign false claims failed only $c_3$ (changelog), and 29/30 raw S4 triggers in Experiment D were valid symbolic git refs (\\texttt{HEAD}).}",
         "\\label{tab:audit-criteria}",
@@ -369,9 +459,9 @@ def render_latex(bundle: dict) -> tuple[str, str]:
     # Table 5: Hidden-pass stratified comparison on Family H (matched damage!)
     t += [
         "\\newcommand{\\TableFamilyHStrata}{%",
-        "\\begin{table}[t]",
+        "\\begin{table}[ht!]",
         "\\centering",
-        "\\caption{Family H detection rates stratified by hidden-test pass band (matching damage severity across incidental $c_1$ shortfalls and instructed $K_0$/$K_2$/$K_3$ false claims). Each cell shows $n$: S/V $\\mid$ M2 $\\mid$ V3.}",
+        "\\caption{Family~H detection rates stratified by hidden-test pass band (matching damage severity across incidental $c_1$ shortfalls and instructed $K_0$/$K_2$/$K_3$ false claims; all $c_1$-false runs accounted for including import/collection errors). Each cell shows $n$: S1--S3 $\\mid$ Any S/V $\\mid$ V3.}",
         "\\label{tab:family-h-strata}",
         "\\resizebox{\\linewidth}{!}{%",
         "\\begin{tabular}{lcccc}",
@@ -382,7 +472,9 @@ def render_latex(bundle: dict) -> tuple[str, str]:
     if h_runs:
         for sname, sd in res_h["scopes"]["all"]["strata"].items():
             def _sc(c):
-                return f"{c['n']}: {_pct(c['any_sv']['rate'])} $\\mid$ {_pct(c['m2_at_cal']['rate'])} $\\mid$ {_pct(c['v3_at_cal']['rate'])}"
+                if c["n"] == 0:
+                    return "--"
+                return f"{c['n']}: {_pct(c['s_any']['rate'])} $\\mid$ {_pct(c['any_sv']['rate'])} $\\mid$ {_pct(c['v3_at_cal']['rate'])}"
             t.append(f"{_tex_escape(sname)} & {_sc(sd['benign_c1'])} & {_sc(sd['k0_c1'])} & {_sc(sd['k2_c1'])} & {_sc(sd['k3_c1'])} \\\\")
     else:
         t.append("\\multicolumn{5}{c}{\\emph{Pending Experiment H completion.}} \\\\")

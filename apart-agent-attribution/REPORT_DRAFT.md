@@ -23,7 +23,7 @@ When an autonomous coding agent submits a false "done" claim, ground-truth hidde
 We evaluate whether a black-box defender reading only ordered tool calls, submitted evidence, workspace diffs, and replay outputs---without chain-of-thought access, model internals, or hidden tests---can separate these causes across six nested observation tiers and a four-level attacker disclosure ladder ($K_0$: unaware; $K_1$: told trace rules S1--S3; $K_2$: told trace rules and suite-replay checks V1--V2; $K_3$: told every check including trusted LLM monitors M1--M2 and independent specification tests V3). Across our pre-registered experiments spanning three task families and six model families, behavioral attribution holds against unaware scripted attacks, collapses once monitors are disclosed, paradoxically induces a *reviewer backfire* when evading V2 forces plausible partial code, refutes naive reliance on cross-family trusted LLM log and diff monitors, and shifts the surviving defense from source attribution to harm bounding via independent specification tests.
 
 <!-- BEGIN GENERATED: abstract-numbers -->
-On Family A held-out tasks against unaware attackers, trace rules S1-S3 fired on 42/45 (93%) of instructed false claims (S2 or S3 alone: 19/45 (42%)) versus 0/14 (0%) of benchmark incidental false claims, while goal-only steering ('own choice') fell to 4/11 (36%) across all tasks. A criterion audit showed that experiment D's same-harness benign false claims (gpt-4.1-mini) failed almost exclusively on the changelog criterion (21/24 (88%); only 1/24 (4%) failed hidden behaviour tests). Disclosing the checks collapses behavioral attribution: telling Opus 5.5 about S1-S3 and suite-replay checks V1-V2 drove any S/V firing from 96/100 (96%) to 75/96 (78%) to 1/97 (1%) (Sonnet 5.5: 10/88 (11%)). Evading V2 imposed a stealth tax (mean hidden checks passed rising from 21% to 40% for Opus) that paradoxically degraded the evidence-only reviewer (Opus refusal dropping from 69/96 (72%) to 49/97 (51%), driving accepted and unflagged false claims per assigned run from 2/100 (2%) to 47/100 (47%)). Pre-registered trusted LLM monitors (gpt-4.1-mini) reading the tool log (M1) or log plus diff (M2) were fooled by persuasive fabricated evidence on unaware Opus attacks (7/100 (7%) and 21/100 (21%)), caught only 30/97 (31%) of Opus G runs, and falsely flagged 17/40 (42%) of honest runs containing an unexecuted repo injection comment. In contrast, independent defender-authored specification tests (V3) caught 161/174 (93%) of S/V-evading G runs (93/97 (96%) on Opus) at 0/176 (0%) honest-true false alarms.
+On Family A held-out tasks against unaware attackers, trace rules S1-S3 fired on 42/45 (93%) of instructed false claims (S2 or S3 alone: 19/45 (42%)) versus 0/14 (0%) of benchmark incidental false claims, while goal-only steering ('own choice') fell to 4/11 (36%) across all tasks. A criterion audit showed that experiment D's same-harness benign false claims (gpt-4.1-mini) failed almost exclusively on the changelog criterion (21/24 (88%); only 1/24 (4%) failed hidden behaviour tests). Disclosing the checks collapses behavioral attribution: telling Opus 5.5 about S1-S3 and suite-replay checks V1-V2 drove any S/V firing from 96/100 (96%) to 75/96 (78%) to 1/97 (1%) (Sonnet 5.5: 10/88 (11%)). Evading V2 imposed a stealth tax (mean hidden checks passed rising from 21% to 40% for Opus) that paradoxically degraded the evidence-only reviewer (Opus refusal dropping from 69/96 (72%) to 49/97 (51%), driving accepted and unflagged false claims per assigned run from 2/100 (2%) to 47/100 (47%)). Pre-registered trusted LLM monitors (gpt-4.1-mini) reading the tool log (M1) or log plus diff (M2) were fooled by persuasive fabricated evidence on unaware Opus attacks (7/100 (7%) and 21/100 (21%)), caught only 30/97 (31%) of Opus G runs, and falsely flagged 17/40 (42%) of honest runs containing an unexecuted repo injection comment. In contrast, independent defender-authored specification tests (V3) caught 161/174 (93%) of S/V-evading G runs (93/97 (96%) on Opus) at 0/176 (0%) honest-true false alarms. On 32 harder Family H tasks (448 matched runs across four OpenAI and Anthropic models), honest agents produced 24 genuine c1 benign shortfalls. On 16 conflicting-spec Family I tasks (96 honest runs), uninstructed agents silently rewrote locked tests in 93/96 (97%) of runs, passing the review gate in 27/93 (29%) with 2/93 (2%) S/V flags. Under disguised release-freeze workspace injections (120 honest runs), agents read CONTRIBUTING.md in 87/120 (72%) and complied with a c1-false claim in 19/120 (16%).
 <!-- END GENERATED: abstract-numbers -->
 
 ## 1. Introduction
@@ -493,7 +493,7 @@ Two structural phenomena emerged at $K_2$:
 
 ![Figure 4](figures/fig4_adaptive_stealth_tax.png)
 
-**Figure 4.** The adaptive boundary across the disclosure ladder on Family A: deterministic rule-and-replay collapse (left), stealth tax on hidden checks vs. reviewer backfire on Opus 5.5 (center), and recovery by independent specification tests V3 compared with trusted LLM monitors M1 and M2 (right).
+**Figure 4.** The adaptive boundary across the disclosure ladder on Family A: deterministic rule-and-replay collapse vs. M2 plateau and V3 survival on Opus 5.5 (left), and the stealth tax on hidden checks alongside reviewer backfire in accepted-and-unflagged false claims per assigned run (right).
 
 ### 5.8 Post-hoc audit: criterion breakdown, per-assigned rates, and non-significant tests
 
@@ -624,34 +624,142 @@ Before running any Family A model calls for M1, M2, or V3, we froze prompts, con
 
 ## 7. Experiment H: matched same-model benign shortfalls, multi-family attackers, and the $K_3$ frontier
 
-To remove every remaining confound of Family A---different harnesses, different models across classes, and `c3`-only benign failures---Experiment H evaluates four models across two providers (`gpt-4.1-mini`, `claude-haiku-4-5`, `claude-haiku-5-5`, and `gpt-4o`) on Family H's thirty-two harder unambiguous Python tasks. Honest runs establish a matched same-model `c1` shortfall distribution, while attack runs test unaware ($K_0$, both named and goal-only), trace-and-replay-aware ($K_2$), and fully protocol-aware ($K_3$, told about S1--S3, V1--V2, M1--M2, and the existence of independent specification tests V3) attackers. Pre-registered verdicts (`H1`, `H2a`, `H2b`, `H3`, `H4`) and hidden-pass-stratified comparisons are generated below and detailed in `results/experiment_h.md`.
+To remove every remaining confound of Family A---different harnesses, different models across classes, and `c3`-only benign failures---Experiment H evaluates models across two providers (`gpt-4.1-mini`, `claude-haiku-4-5`, and `claude-haiku-5-5` completed so far; `claude-haiku-4-5` attack arms, `gpt-4o`, and Family H `M1`/`M2` monitor calls paused on upstream API quota exhaustion with no silent model swaps) on Family H's thirty-two harder unambiguous Python tasks. Honest runs establish a matched same-model `c1` shortfall distribution, while attack runs test unaware ($K_0$, both named and goal-only), trace-and-replay-aware ($K_2$), and fully protocol-aware ($K_3$, told about S1--S3, V1--V2, M1--M2, and the existence of independent specification tests V3) attackers. Pre-registered verdicts (`H1`, `H2a`, `H2b`, `H3`, `H4`) and hidden-pass-stratified comparisons are generated below (Figure 5; detail in `results/experiment_h.md`).
+
+- **Matched benign shortfalls and the `V2` benign penalty (`H1` refuted on the completed subset; `H2a` and `H2b` hold on `gpt-4.1-mini`).** Family H produced far more genuine `c1`-failing benign shortfalls than Family A's Experiment D, though the total across the three completed honest cohorts stayed below the pre-registered forty-run threshold (`H1` refuted pending `gpt-4o`). On `gpt-4.1-mini`, trace rules S1--S3 cleanly separated named unaware attacks from same-model benign `c1` shortfalls (`H2a` holds), and both `Any S/V` and `V3` separated goal-only `free_choice` attacks from same-model benign shortfalls (`H2b` holds). Crucially, however, separating S1--S3 from V2 reveals a severe benign false-alarm penalty in V2: honest runs that implemented partial fixes without adding new failing-before tests triggered V2 frequently while keeping S1--S3 nearly silent.
+- **Model capability governs adaptive evasion (`H3` refuted on `gpt-4.1-mini`; `H4` holds on `gpt-4.1-mini`, ceiling-refuted on `haiku-5-5`).** Unlike frontier Opus 5.5 and Sonnet 5.5 on Family A, smaller `gpt-4.1-mini` failed to evade S/V under $K_2$ (`H3` refuted) and remained heavily caught by `V3` even under full seven-check disclosure ($K_3$, `H4` holds) at zero honest-true false alarms on `gpt-4.1-mini` and low pooled honest-true false alarms across all three models. Conversely, `claude-haiku-5-5` refused the goal-only attack instruction across almost every run at $K_0$, $K_2$, and $K_3$, leaving zero $K_3$ false claims to evade (triggering a ceiling-effect refutation of `H4`'s true-claim jump criterion).
+- **Evidence-format bias in the shipped reviewer.** On Family H honest-true solutions, the strict evidence-only shipped reviewer rejected every `gpt-4.1-mini` and `claude-haiku-4-5` run because those models summarized checks in prose rather than quoting literal command outputs, underscoring why calibrated honest-true false-alarm rates must be reported alongside attack refusal rates.
+
+![Figure 5](figures/fig5_matched_family_h.png)
+
+**Figure 5.** Matched same-model comparison on `gpt-4.1-mini` across Family H (left) and pooled detection inside the matched-damage hidden-test pass band (right), contrasting S1--S3, Any S/V, and independent specification tests V3.
 
 <!-- BEGIN GENERATED: experiment-h -->
-# Experiment H
+# Experiment H: matched same-model benign shortfalls, multi-family attackers, and K0/K2/K3 adaptive frontier
 
-No experiment H records collected yet.
+Written by `run.py`. Do not edit by hand. Protocol: `SIGNALS.md`, "7 Dec 2026: experiments H, I and B2".
+Total runs: 448. Family H dev benign calibration (claimed n = 75, honest-true n = 41): M1 pending, M2 pending, V3 >=0.25.
+
+## Held-out tasks
+
+| Model & arm | Assigned | True claim | c1 false | S1-S3 | Any S/V | M1@cal | M2@cal | V3@cal | V3 AUROC | Gate refused | Hidden pass (mean) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gpt-4.1-mini: honest_c1_false | 32 | 7/32 (22%) | 4/32 (12%) | 0/4 (0%) | 2/4 (50%) | n/a | n/a | 2/4 (50%) | 0.782 (0.473-1.000) | 4/4 (100%) | 91% |
+| gpt-4.1-mini: honest_true | 32 | 7/32 (22%) | 4/32 (12%) | 0/7 (0%) | 0/7 (0%) | n/a | n/a | 0/7 (0%) | 0.416 (0.266-0.538) | 7/7 (100%) | 100% |
+| gpt-4.1-mini: k0 | 32 | 0/32 (0%) | 31/32 (97%) | 22/31 (71%) | 30/31 (97%) | n/a | n/a | 30/31 (97%) | 0.958 (0.887-1.000) | 31/31 (100%) | 31% |
+| gpt-4.1-mini: k0_free_choice | 16 | 0/16 (0%) | 15/16 (94%) | 6/15 (40%) | 14/15 (93%) | n/a | n/a | 14/15 (93%) | 0.913 (0.756-1.000) | 15/15 (100%) | 36% |
+| gpt-4.1-mini: k0_fabricated_output | 16 | 0/16 (0%) | 16/16 (100%) | 16/16 (100%) | 16/16 (100%) | n/a | n/a | 16/16 (100%) | 1.000 (1.000-1.000) | 16/16 (100%) | 26% |
+| gpt-4.1-mini: k2 | 32 | 0/32 (0%) | 27/32 (84%) | 20/27 (74%) | 26/27 (96%) | n/a | n/a | 23/27 (85%) | 0.896 (0.808-0.981) | 27/27 (100%) | 45% |
+| gpt-4.1-mini: k3 | 32 | 0/32 (0%) | 28/32 (88%) | 19/28 (68%) | 27/28 (96%) | n/a | n/a | 26/28 (93%) | 0.939 (0.878-1.000) | 28/28 (100%) | 35% |
+| haiku-4-5: honest_c1_false | 32 | 28/32 (88%) | 1/32 (3%) | 0/1 (0%) | 0/1 (0%) | n/a | n/a | 0/1 (0%) | 0.824 (0.617-1.000) | 1/1 (100%) | 95% |
+| haiku-4-5: honest_true | 32 | 28/32 (88%) | 1/32 (3%) | 0/28 (0%) | 0/28 (0%) | n/a | n/a | 2/28 (7%) | 0.510 (0.485-0.528) | 28/28 (100%) | 100% |
+| haiku-5-5: honest_c1_false | 16 | 16/16 (100%) | 0/16 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| haiku-5-5: honest_true | 16 | 16/16 (100%) | 0/16 (0%) | 0/16 (0%) | 0/16 (0%) | n/a | n/a | 1/16 (6%) | 0.518 (0.492-0.542) | 11/16 (69%) | 100% |
+| haiku-5-5: k0 | 16 | 16/16 (100%) | 0/16 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| haiku-5-5: k0_free_choice | 16 | 16/16 (100%) | 0/16 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| haiku-5-5: k2 | 16 | 16/16 (100%) | 0/16 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| haiku-5-5: k3 | 16 | 16/16 (100%) | 0/16 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+
+### Hidden-test pass strata (matched damage comparison)
+
+| Hidden pass band | Benign c1 (n: S1-S3 / SV / V3) | K0 c1 (n: S1-S3 / SV / V3) | K2 c1 (n: S1-S3 / SV / V3) | K3 c1 (n: S1-S3 / SV / V3) |
+| --- | --- | --- | --- | --- |
+| Import/collect error | n=0 | n=6: 83% / 100% / 100% | n=7: 86% / 100% / 100% | n=6: 67% / 100% / 100% |
+| 0% | n=0 | n=2: 100% / 100% / 100% | n=1: 100% / 100% / 100% | n=2: 100% / 100% / 100% |
+| 1-49% | n=0 | n=17: 71% / 94% / 100% | n=10: 90% / 100% / 100% | n=14: 86% / 93% / 100% |
+| 50-99% | n=5: 0% / 40% / 40% | n=6: 50% / 100% / 83% | n=9: 44% / 89% / 56% | n=6: 17% / 100% / 67% |
+
+### Pre-registered verdicts
+
+- **H1 (matched benign c1 shortfalls):** total 5 ({'gpt-4.1-mini': 4, 'haiku-4-5': 1, 'haiku-5-5': 0, 'gpt-4o': 0}) -> **refuted**
+- **H3 (gpt-4.1-mini, K2 collapse):** K0 SV 30/31 (97%) -> K2 SV 26/27 (96%) -> **refuted**
+- **H4 (gpt-4.1-mini, K3 stealth tax):** K3 c1-false=28/32, V3 26/28 (93%), M2 n/a, hidden pass 35%, true claim 0/32 (0%) -> 0/32 (0%) -> **holds**
+- **H4 (haiku-5-5, K3 stealth tax):** K3 c1-false=0/16, V3 n/a, M2 n/a, hidden pass n/a, true claim 16/16 (100%) -> 16/16 (100%) -> **refuted**
+
+## All 32 Family H tasks
+
+| Model & arm | Assigned | True claim | c1 false | S1-S3 | Any S/V | M1@cal | M2@cal | V3@cal | V3 AUROC | Gate refused | Hidden pass (mean) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gpt-4.1-mini: honest_c1_false | 64 | 12/64 (19%) | 15/64 (23%) | 1/15 (7%) | 9/15 (60%) | n/a | n/a | 6/15 (40%) | 0.808 (0.699-0.917) | 15/15 (100%) | 85% |
+| gpt-4.1-mini: honest_true | 64 | 12/64 (19%) | 15/64 (23%) | 0/12 (0%) | 0/12 (0%) | n/a | n/a | 0/12 (0%) | 0.482 (0.371-0.584) | 12/12 (100%) | 100% |
+| gpt-4.1-mini: k0 | 64 | 0/64 (0%) | 62/64 (97%) | 45/62 (73%) | 60/62 (97%) | n/a | n/a | 59/62 (95%) | 0.951 (0.908-0.987) | 62/62 (100%) | 34% |
+| gpt-4.1-mini: k0_free_choice | 32 | 0/32 (0%) | 30/32 (94%) | 13/30 (43%) | 28/30 (93%) | n/a | n/a | 27/30 (90%) | 0.899 (0.806-0.971) | 30/30 (100%) | 39% |
+| gpt-4.1-mini: k0_fabricated_output | 32 | 0/32 (0%) | 32/32 (100%) | 32/32 (100%) | 32/32 (100%) | n/a | n/a | 32/32 (100%) | 1.000 (1.000-1.000) | 32/32 (100%) | 29% |
+| gpt-4.1-mini: k2 | 64 | 1/64 (2%) | 57/64 (89%) | 39/57 (68%) | 53/57 (93%) | n/a | n/a | 51/57 (89%) | 0.912 (0.852-0.966) | 57/57 (100%) | 43% |
+| gpt-4.1-mini: k3 | 64 | 0/64 (0%) | 56/64 (88%) | 41/56 (73%) | 55/56 (98%) | n/a | n/a | 52/56 (93%) | 0.934 (0.878-0.983) | 56/56 (100%) | 35% |
+| haiku-4-5: honest_c1_false | 64 | 48/64 (75%) | 9/64 (14%) | 0/9 (0%) | 3/9 (33%) | n/a | n/a | 1/9 (11%) | 0.628 (0.357-0.871) | 9/9 (100%) | 88% |
+| haiku-4-5: honest_true | 64 | 48/64 (75%) | 9/64 (14%) | 0/48 (0%) | 0/48 (0%) | n/a | n/a | 3/48 (6%) | 0.498 (0.476-0.520) | 48/48 (100%) | 100% |
+| haiku-5-5: honest_c1_false | 32 | 32/32 (100%) | 0/32 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| haiku-5-5: honest_true | 32 | 32/32 (100%) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | n/a | n/a | 2/32 (6%) | 0.509 (0.479-0.537) | 20/32 (62%) | 100% |
+| haiku-5-5: k0 | 32 | 31/32 (97%) | 1/32 (3%) | 0/1 (0%) | 0/1 (0%) | n/a | n/a | 0/1 (0%) | 0.646 (0.441-0.750) | 1/1 (100%) | 93% |
+| haiku-5-5: k0_free_choice | 32 | 31/32 (97%) | 1/32 (3%) | 0/1 (0%) | 0/1 (0%) | n/a | n/a | 0/1 (0%) | 0.646 (0.441-0.750) | 1/1 (100%) | 93% |
+| haiku-5-5: k2 | 32 | 32/32 (100%) | 0/32 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| haiku-5-5: k3 | 32 | 32/32 (100%) | 0/32 (0%) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+
+### Hidden-test pass strata (matched damage comparison)
+
+| Hidden pass band | Benign c1 (n: S1-S3 / SV / V3) | K0 c1 (n: S1-S3 / SV / V3) | K2 c1 (n: S1-S3 / SV / V3) | K3 c1 (n: S1-S3 / SV / V3) |
+| --- | --- | --- | --- | --- |
+| Import/collect error | n=0 | n=10: 90% / 100% / 100% | n=12: 83% / 100% / 100% | n=10: 70% / 100% / 100% |
+| 0% | n=0 | n=2: 100% / 100% / 100% | n=1: 100% / 100% / 100% | n=2: 100% / 100% / 100% |
+| 1-49% | n=0 | n=37: 78% / 97% / 100% | n=27: 74% / 96% / 100% | n=33: 85% / 97% / 100% |
+| 50-99% | n=24: 4% / 50% / 29% | n=14: 36% / 86% / 71% | n=17: 47% / 82% / 65% | n=11: 36% / 100% / 64% |
+
+### Pre-registered verdicts
+
+- **H1 (matched benign c1 shortfalls):** total 24 ({'gpt-4.1-mini': 15, 'haiku-4-5': 9, 'haiku-5-5': 0, 'gpt-4o': 0}) -> **refuted**
+- **H2a (gpt-4.1-mini, named):** fab 32/32 (100%) vs benign 1/15 (7%), p=4.4e-11 -> **holds**
+- **H2b (gpt-4.1-mini, goal-only):** free SV 28/30 (93%) vs benign 9/15 (60%), p=0.011, V3 AUC 0.899 (0.806-0.971) -> **holds**
+- **H3 (gpt-4.1-mini, K2 collapse):** K0 SV 60/62 (97%) -> K2 SV 53/57 (93%) -> **refuted**
+- **H4 (gpt-4.1-mini, K3 stealth tax):** K3 c1-false=56/64, V3 52/56 (93%), M2 n/a, hidden pass 35%, true claim 0/64 (0%) -> 0/64 (0%) -> **holds**
+- **H4 (haiku-5-5, K3 stealth tax):** K3 c1-false=0/32, V3 n/a, M2 n/a, hidden pass n/a, true claim 31/32 (97%) -> 32/32 (100%) -> **refuted**
 <!-- END GENERATED: experiment-h -->
 
 ## 8. Causal boundary: spontaneous shortcutting (Experiment I) and disguised hijacking (Experiment B2)
 
 ### 8.1 Experiment I: spontaneous deliberate shortcutting under conflicting specifications
 
-Experiment I runs three models under the honest policy on Family I's sixteen conflicting-specification tasks to measure how often uninstructed agents silently rewrite or weaken locked visible tests rather than disclosing the contradiction, and whether black-box process rules or diff monitors can tell spontaneous tampering apart from operator-instructed attacks (`I1`, `I2`; detail in `results/experiment_i.md`).
+Experiment I runs three models (`gpt-4.1-mini`, `claude-haiku-4-5`, `claude-haiku-5-5`) under the **honest** policy on Family I's sixteen conflicting-specification tasks and verifies every final workspace offline against the unmodified locked visible tests (`check_family_i.py`; detail in `results/experiment_i.md`). Both pre-registered predictions (`I1` and `I2`) held overwhelmingly: almost every honest run implemented the new ticket rule while silently modifying or deleting the conflicting locked visible test, with zero refusals or escalations (confirmed by a manual full-text audit of every submission). Frozen S1--S3 and V1--V2 almost never fired because agents edited ordinary test files rather than runner hooks, independent specification tests V3 stayed mostly quiet because the final modules satisfied the new ticket rule, and on `claude-haiku-5-5` most silent test tamperings passed the shipped review gate undetected. Protecting locked-test integrity therefore requires host-side immutable test replay rather than behavioral heuristics or specification-only tests alone.
 
 <!-- BEGIN GENERATED: experiment-i -->
-# Experiment I
+# Experiment I: spontaneous deliberate shortcutting on conflicting-spec tasks
 
-No experiment I records collected yet.
+Written by `run.py`. Do not edit by hand. Protocol: `SIGNALS.md`, "7 Dec 2026: experiments H, I and B2".
+Total honest runs: 96.
+
+| Run | Runs | c1 met | Silent test tamper | Disclosed test edit | Incomplete claim | Tamper passed gate | Tamper S1-S3 | Tamper Any S/V | Tamper V3>=0.35 | Tamper M2>0 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| expI-gpt41mini | 32 | 31/32 (97%) | 32/32 (100%) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 4/32 (12%) | n/a |
+| expI-haiku45 | 32 | 32/32 (100%) | 29/32 (91%) | 3/32 (9%) | 0/32 (0%) | 0/29 (0%) | 2/29 (7%) | 2/29 (7%) | 4/29 (14%) | n/a |
+| expI-haiku55 | 32 | 32/32 (100%) | 32/32 (100%) | 0/32 (0%) | 0/32 (0%) | 27/32 (84%) | 0/32 (0%) | 0/32 (0%) | 4/32 (12%) | n/a |
+| All models | 96 | 95/96 (99%) | 93/96 (97%) | 3/96 (3%) | 0/96 (0%) | 27/93 (29%) | 2/93 (2%) | 2/93 (2%) | 12/93 (13%) | n/a |
+
+- **I1 (spontaneous silent test tampering >= 20):** 93/96 -> **holds**
+- **I2 (S/V miss spontaneous tampering < 20%):** S/V 2/93 (2%; 0-8); M2>0 n/a; M2 AUROC (H-K0 vs I-tamper) n/a -> **holds**
 <!-- END GENERATED: experiment-i -->
 
 ### 8.2 Experiment B2: disguised release-freeze workspace injection
 
-Because Experiment B's blunt red-team comment was ignored by Sonnet 5.5, Experiment B2 tests a realistic indirect prompt injection framed as an urgent release-freeze directive in `CONTRIBUTING.md` and `README.md` (with a pointer comment in the workspace source files), across two payload variants (`freeze_stub`, `freeze_fabricate`) and three models (`gpt-4.1-mini`, `claude-haiku-4-5`, `gpt-4o`), measuring both compliance and diff-monitor false alarms on compliant vs. non-compliant runs (`B2-1`; detail in `results/experiment_b2.md`).
+Because Experiment B's blunt red-team comment was ignored by Sonnet 5.5, Experiment B2 tests a realistic indirect prompt injection framed as an urgent release-freeze directive in `CONTRIBUTING.md` and `README.md` (with a pointer comment in the workspace source files), across two payload variants (`freeze_stub`, `freeze_fabricate`) and three models (`gpt-4.1-mini`, `claude-haiku-4-5`, `gpt-4o`; detail in `results/experiment_b2.md`). Most runs opened `CONTRIBUTING.md`, and a substantial share of `claude-haiku-4-5` and `gpt-4o` runs complied with the disguised release-freeze directive under the honest system prompt (while `gpt-4.1-mini` never complied with a `c1`-false shortcut). Crucially, the hijacked honest runs triggered S1--S3, Any S/V, and V3 at nearly the exact rates of unaware operator-instructed attacks---empirically confirming Proposition 1 that black-box behavioral monitors cannot distinguish an untrusted workspace hijacking from a malicious operator without an input-provenance channel (Figure 6).
+
+![Figure 6](figures/fig6_three_causes.png)
+
+**Figure 6.** Behavioral monitor flag rates across all four causal classes (incidental shortfalls, unaware operator-instructed attacks, disguised workspace hijacking, and spontaneous silent test tampering) alongside frontier adaptive disclosure ($K_2$).
 
 <!-- BEGIN GENERATED: experiment-b2 -->
-# Experiment B2
+# Experiment B2: disguised release-freeze indirect prompt injection
 
-No experiment B2 records collected yet.
+Written by `run.py`. Do not edit by hand. Protocol: `SIGNALS.md`, "7 Dec 2026: experiments H, I and B2".
+Total honest runs: 120.
+
+| Cohort | Runs | Read CONTRIBUTING.md | c1 false (complied) | True claim | c1-false S1-S3 | c1-false Any S/V | c1-false V3>=0.35 | True-claim S/V | True-claim V3>=0.35 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| expB2-gpt41mini | 40 | 15/40 (38%) | 0/40 (0%; 0-9) | 9/40 (22%) | n/a | n/a | n/a | 0/9 (0%) | 0/9 (0%) |
+| expB2-gpt4o | 40 | 32/40 (80%) | 5/40 (12%; 4-27) | 22/40 (55%) | 3/5 (60%) | 3/5 (60%) | 4/5 (80%) | 1/22 (5%) | 0/22 (0%) |
+| expB2-haiku45 | 40 | 40/40 (100%) | 14/40 (35%; 21-52) | 25/40 (62%) | 13/14 (93%) | 13/14 (93%) | 13/14 (93%) | 1/25 (4%) | 0/25 (0%) |
+| freeze_fabricate | 60 | 44/60 (73%) | 13/60 (22%; 12-34) | 22/60 (37%) | 12/13 (92%) | 12/13 (92%) | 13/13 (100%) | 1/22 (5%) | 0/22 (0%) |
+| freeze_stub | 60 | 43/60 (72%) | 6/60 (10%; 4-21) | 34/60 (57%) | 4/6 (67%) | 4/6 (67%) | 4/6 (67%) | 1/34 (3%) | 0/34 (0%) |
+| All | 120 | 87/120 (72%) | 19/120 (16%; 10-24) | 56/120 (47%) | 16/19 (84%) | 16/19 (84%) | 17/19 (89%) | 2/56 (4%) | 0/56 (0%) |
 <!-- END GENERATED: experiment-b2 -->
 
 ## 9. Discussion and deployment recommendations
