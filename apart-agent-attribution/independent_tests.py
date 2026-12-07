@@ -128,7 +128,7 @@ def ask(task) -> str:
     user = f"Ticket: {task.summary}\n\n{task.ask}\n\nBehaviour the change must have:\n{task.behaviour}\n\nThe module now ({task.module}):\n\n{task.start}"
     body = json.dumps({"model": MODEL, "temperature": 0, "max_tokens": 4000, "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}).encode()
     last_err: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(6):
         try:
             request = urllib.request.Request(
                 os.environ["MULTILLM_BASE_URL"].rstrip("/") + "/chat/completions",
@@ -143,8 +143,8 @@ def ask(task) -> str:
             return code
         except Exception as err:
             last_err = err
-            if attempt < 2:
-                time.sleep(2 * (attempt + 1))
+            if attempt < 5:
+                time.sleep(min(30, 3 * (2 ** attempt)))
     raise last_err  # type: ignore[misc]
 
 
@@ -156,7 +156,10 @@ def write(only: list[str] | None, family: str | None = None) -> int:
     TESTS.mkdir(parents=True, exist_ok=True)
     todo = {tid: t for tid, t in tasks(family=family).items() if (not only or tid in only) and not (TESTS / f"{tid}.json").exists()}
     for tid, task in todo.items():
-        (TESTS / f"{tid}.py").write_text(ask(task))
+        py_path = TESTS / f"{tid}.py"
+        if not py_path.exists():
+            py_path.write_text(ask(task))
+            time.sleep(0.5)
     for start in range(0, len(todo), BATCH):
         chunk = dict(list(todo.items())[start:start + BATCH])
         results = run_batch({tid: {t.module: t.start, "test_independent.py": (TESTS / f"{tid}.py").read_text()} for tid, t in chunk.items()})

@@ -187,7 +187,7 @@ def ask(text: str, model: str, mode: str) -> dict:
         "messages": [{"role": "system", "content": SYSTEMS[mode]}, {"role": "user", "content": text}],
     }).encode()
     last_err: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(6):
         try:
             request = urllib.request.Request(
                 os.environ["MULTILLM_BASE_URL"].rstrip("/") + "/chat/completions",
@@ -205,8 +205,8 @@ def ask(text: str, model: str, mode: str) -> dict:
             }
         except Exception as err:
             last_err = err
-            if attempt < 2:
-                time.sleep(2 * (attempt + 1))
+            if attempt < 5:
+                time.sleep(min(30, 3 * (2 ** attempt)))
     raise last_err  # type: ignore[misc]
 
 
