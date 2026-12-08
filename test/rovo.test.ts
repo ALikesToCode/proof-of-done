@@ -10,12 +10,36 @@ function expectSkillFormat(skill: { fields: Record<string, string>; body: string
   const description = skill.fields['description'] ?? '';
   expect(name).toBe(directory);
   expect(name).toMatch(SKILL_NAME);
-  expect(name.length).toBeLessThanOrEqual(64);
+  // 55, not 64: from 5 Jan 2027 Forge puts the app's tag and a hyphen in front of the name.
+  expect(name.length).toBeLessThanOrEqual(55);
   expect(description.length).toBeGreaterThanOrEqual(50);
   expect(description.length).toBeLessThanOrEqual(1024);
   expect(skill.body.trim().length).toBeGreaterThan(0);
   expect(skill.body.split('\n').length).toBeLessThanOrEqual(500);
 }
+
+describe('the Rovo metadata of the app', () => {
+  // Forge refuses to deploy an app with rovo:skill or rovo:mcp modules without app.rovo
+  // from 5 Jan 2027. These are its limits.
+  const rovo = /^app:\n(?:  .*\n|\n)*?  rovo:\n((?:    .*\n)+)/m.exec(manifest)?.[1] ?? '';
+
+  it('is there, because the app has skills and an MCP server', () => {
+    expect(entries('rovo:skill').length).toBeGreaterThan(0);
+    expect(entries('rovo:mcp').length).toBeGreaterThan(0);
+    expect(rovo).not.toBe('');
+  });
+
+  it('keeps the tag, the description and the keywords within their limits', () => {
+    const tag = value(rovo, 'tag');
+    const description = value(rovo, 'description');
+    const keywords = items(rovo, 'keywords');
+    expect(tag).toMatch(/^[a-z0-9]{1,8}$/);
+    expect(description.length).toBeGreaterThan(0);
+    expect(description.length).toBeLessThanOrEqual(100);
+    expect(keywords.length).toBeGreaterThan(0);
+    expect(keywords.join('').length).toBeLessThanOrEqual(50);
+  });
+});
 
 describe('the Proof Verifier agent', () => {
   const agents = entries('rovo:agent');
