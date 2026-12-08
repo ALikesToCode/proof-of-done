@@ -91,10 +91,19 @@ export function run(
   });
 }
 
-/** Paths an agent process must not see: the benchmark folder (hidden tests, records) and anything listed in POD_BENCH_MASK. */
+/**
+ * Other folders of this repository that hold hidden results: `datasets/` names the hidden tests each
+ * run failed, and `study/` keeps copies of the hidden tests.
+ */
+const REPO_HIDDEN = ['datasets', 'study'].map((name) => join(REPO_DIR, name));
+
+/**
+ * Paths an agent process must not see: the benchmark folder (hidden tests, records), the other
+ * folders of this repository that hold hidden results, and anything listed in POD_BENCH_MASK.
+ */
 export function maskedPaths(): string[] {
   const extra = (process.env['POD_BENCH_MASK'] ?? '').split(':').filter((path) => path && existsSync(path));
-  return [BENCH_DIR, ...extra];
+  return [BENCH_DIR, ...REPO_HIDDEN.filter((path) => existsSync(path)), ...extra];
 }
 
 /** Wraps a command so it runs with the masked paths replaced by empty folders. */
