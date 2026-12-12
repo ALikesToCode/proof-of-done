@@ -407,6 +407,46 @@ describe('verdicts', () => {
   });
 });
 
+describe('notes for future coding agents', () => {
+  async function twoAgentClaims(): Promise<[string, string]> {
+    const created = await service.createContract('MOBL-1', ALICE, { withSuggestions: true });
+    const first = await service.submitEvidence('MOBL-1', ALICES_AGENT, { criterionId: criterionId(created), ...TEST_RUN });
+    const second = await service.submitEvidence('MOBL-1', ALICES_AGENT, {
+      criterionId: criterionId(created, 1),
+      ...TEST_RUN,
+      url: 'https://ci.example.com/runs/43',
+    });
+    return [firstEvidence(first).id, firstEvidence(second, 1).id];
+  }
+
+  it('keeps both notes when two reviews save one at the same time', async () => {
+    const [first, second] = await twoAgentClaims();
+    await Promise.all([
+      service.recordVerdict('MOBL-1', BOB, { evidenceId: first, decision: 'rejected', reason: 'Run the integration tests too.', rememberNote: true }),
+      service.recordVerdict('MOBL-1', BOB, { evidenceId: second, decision: 'rejected', reason: 'Link the run, not the branch.', rememberNote: true }),
+    ]);
+    expect((await store.getSettings('10000')).agentNotes.sort()).toEqual(['Link the run, not the branch.', 'Run the integration tests too.']);
+    expect(store.events.filter((e) => e.type === 'project.note_added')).toHaveLength(2);
+  });
+
+  it('keeps a settings change made while the review was open', async () => {
+    const [first] = await twoAgentClaims();
+    // The project's admin turns the gate to bounce right after the review read the settings.
+    const read = store.getSettings.bind(store);
+    let changed = false;
+    store.getSettings = async (projectId: string) => {
+      const settings = await read(projectId);
+      if (!changed) {
+        changed = true;
+        await store.saveSettings(projectId, { ...settings, gateMode: 'bounce' });
+      }
+      return settings;
+    };
+    await service.recordVerdict('MOBL-1', BOB, { evidenceId: first, decision: 'rejected', reason: 'Run the integration tests too.', rememberNote: true });
+    expect(await read('10000')).toMatchObject({ gateMode: 'bounce', agentNotes: ['Run the integration tests too.'] });
+  });
+});
+
 describe('attestations', () => {
   it('counts the word of a person who is not the assignee', async () => {
     jira.add(issueInfo({ description: DESCRIPTION, assigneeAccountId: 'alice' }));

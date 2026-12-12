@@ -3,7 +3,7 @@ import { checksPassed, runChecks } from '../core/checks';
 import { PodError } from '../core/errors';
 import { newId } from '../core/ids';
 import { kindFor } from '../core/kinds';
-import { failedNote, highestPassed, latestVerdict, sameCommit, summarize } from '../core/proof';
+import { failedNote, highestPassed, isStale, latestVerdict, pipelineCommit, sameCommit, summarize } from '../core/proof';
 import { Receipt, formatPipelineKey, parseReceipt, projectOfKey } from '../core/receipt';
 import { Criterion, Evidence, ProjectSettings, Verdict } from '../core/types';
 import { IssueInfo, JiraGateway } from '../jira/gateway';
@@ -167,8 +167,6 @@ export class ReceiptService {
     let passing = true;
     for (const criterion of criteria) {
       const own = before.evidence.filter((e) => e.criterionId === criterion.id);
-      // A pipeline that retries a step sends the same receipt again.
-      if (own.some((e) => e.channel === 'ci' && e.kind === receipt.kind && JSON.stringify(e.details) === detailsKey)) continue;
       const previousPassed = receipt.kind === 'test_run' ? highestPassed(before.evidence, criterion.id, ['ci']) : null;
       const checks = runChecks({
         requiredKind: criterion.requiredKind,
@@ -179,6 +177,40 @@ export class ReceiptService {
         channel: 'ci',
         previousPassed,
       });
+      const incomingChecksPassed = checksPassed(checks);
+      const countDropped = incomingChecksPassed && checks.some((check) => check.id === 'test_run.count_dropped');
+      const currentCommit = pipelineCommit(before.evidence);
+      const hasStandingCiPass =
+        receipt.kind === 'test_run' &&
+        typeof receipt.details.passed === 'number' &&
+        own.some((e) => {
+          if (e.channel !== 'ci' || e.kind !== receipt.kind || !e.checksPassed) return false;
+          if (isStale(e, currentCommit)) return false;
+          if (!e.details.commit || !sameCommit(e.details.commit, receipt.details.commit)) return false;
+          if (typeof e.details.passed !== 'number' || e.details.passed <= receipt.details.passed!) return false;
+          const standing = latestVerdict(e.id, before.verdicts);
+          return standing?.decision === 'accepted' && standing.channel === 'ci';
+        });
+      // A pipeline that retries a step sends the same receipt again. Receipts from earlier
+      // commits the pipeline has moved past stay deduplicated. On the current commit, an
+      // earlier receipt that CI itself rejected no longer stands, and an earlier smaller or
+      // rejected run must not suppress a new passing count-drop while a higher standing CI
+      // pass exists on the same commit.
+      const duplicate = own.some((e) => {
+        if (e.channel !== 'ci' || e.kind !== receipt.kind || JSON.stringify(e.details) !== detailsKey) return false;
+        if (isStale(e, currentCommit)) return true;
+        const standing = latestVerdict(e.id, before.verdicts);
+        if (standing?.decision === 'rejected' && standing.channel === 'ci') return false;
+        if (
+          hasStandingCiPass &&
+          countDropped &&
+          (standing?.decision === 'rejected' || (standing?.decision === 'accepted' && standing.channel === 'ci'))
+        ) {
+          return false;
+        }
+        return true;
+      });
+      if (duplicate) continue;
       const now = this.now();
       const evidence: Evidence = {
         id: newId(now),
@@ -192,7 +224,7 @@ export class ReceiptService {
         actorAccountId: null,
         agentName: null,
         checks,
-        checksPassed: checksPassed(checks),
+        checksPassed: incomingChecksPassed,
         createdAt: now,
       };
       await this.store.insertEvidence(evidence, issue.projectId);
@@ -210,7 +242,8 @@ export class ReceiptService {
         await this.turnAwayClaims(issue, criterion, evidence, before);
         continue;
       }
-      const countDropped = checks.some((check) => check.id === 'test_run.count_dropped');
+      if (countDropped && previousPassed !== null) await this.holdEarlierRuns(issue, criterion, evidence, before, previousPassed);
+      if (!countDropped && receipt.kind === 'test_run') await this.supersedeHeldDrops(issue, criterion, evidence, before);
       if (!settings.pipelineProves || countDropped) continue;
       const verdict: Verdict = {
         id: newId(now),
@@ -239,6 +272,100 @@ export class ReceiptService {
 
     await this.settle(issue, before, receipt.details.commit, settings);
     return passing ? 'recorded' : 'recorded_failing';
+  }
+
+  /**
+   * A rerun of a commit passed fewer tests than before. The newest run of a commit is the
+   * pipeline's word on it, so the acceptance the pipeline gave an earlier run of the same
+   * commit no longer stands, and the rerun waits for a person. Acceptances a person gave
+   * are left alone: that person reviewed what they accepted.
+   */
+  private async holdEarlierRuns(
+    issue: IssueInfo,
+    criterion: Criterion,
+    rerun: Evidence,
+    before: ContractBundle,
+    previousPassed: number,
+  ): Promise<void> {
+    const commit = rerun.details.commit ?? '';
+    for (const earlier of before.evidence) {
+      if (earlier.criterionId !== criterion.id || earlier.channel !== 'ci' || earlier.kind !== rerun.kind) continue;
+      if (!earlier.details.commit || !sameCommit(earlier.details.commit, commit)) continue;
+      const standing = latestVerdict(earlier.id, before.verdicts);
+      if (standing?.decision !== 'accepted' || standing.channel !== 'ci') continue;
+      const now = this.now();
+      const reason = `A rerun of the same commit (${commit.slice(0, 7)}) passed fewer tests (${rerun.details.passed} instead of ${previousPassed}), so this result waits for a person to review the rerun.`;
+      await this.store.insertVerdict(
+        {
+          id: newId(now),
+          evidenceId: earlier.id,
+          criterionId: criterion.id,
+          issueId: issue.id,
+          decision: 'rejected',
+          reason,
+          channel: 'ci',
+          actorAccountId: null,
+          independent: true,
+          createdAt: now,
+        },
+        issue.projectId,
+      );
+      await this.event(issue.projectId, issue.id, 'verdict.recorded', null, 'ci', {
+        evidenceId: earlier.id,
+        criterionId: criterion.id,
+        text: criterion.text,
+        decision: 'rejected',
+        by: 'ci',
+        independent: true,
+        reason,
+      });
+    }
+  }
+
+  /**
+   * A later rerun of the same commit passed without a test-count drop, superseding any
+   * earlier dropped-count rerun that was still waiting for review. Leaves runs with a
+   * person's or verifier's verdict alone.
+   */
+  private async supersedeHeldDrops(
+    issue: IssueInfo,
+    criterion: Criterion,
+    restored: Evidence,
+    before: ContractBundle,
+  ): Promise<void> {
+    const commit = restored.details.commit ?? '';
+    for (const earlier of before.evidence) {
+      if (earlier.criterionId !== criterion.id || earlier.channel !== 'ci' || earlier.kind !== restored.kind || !earlier.checksPassed) continue;
+      if (!earlier.details.commit || !sameCommit(earlier.details.commit, commit)) continue;
+      if (!earlier.checks.some((check) => check.id === 'test_run.count_dropped')) continue;
+      if (latestVerdict(earlier.id, before.verdicts) !== null) continue;
+      const now = this.now();
+      const reason = `Superseded by a later rerun of commit ${commit.slice(0, 7)} that passed ${restored.details.passed} tests.`;
+      await this.store.insertVerdict(
+        {
+          id: newId(now),
+          evidenceId: earlier.id,
+          criterionId: criterion.id,
+          issueId: issue.id,
+          decision: 'rejected',
+          reason,
+          channel: 'ci',
+          actorAccountId: null,
+          independent: true,
+          createdAt: now,
+        },
+        issue.projectId,
+      );
+      await this.event(issue.projectId, issue.id, 'verdict.recorded', null, 'ci', {
+        evidenceId: earlier.id,
+        criterionId: criterion.id,
+        text: criterion.text,
+        decision: 'rejected',
+        by: 'ci',
+        independent: true,
+        reason,
+      });
+    }
   }
 
   /**

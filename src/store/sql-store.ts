@@ -1,4 +1,5 @@
 import { sql } from '@forge/sql';
+import { PodError } from '../core/errors';
 import { proofStateOf } from '../core/proof';
 import { normalizeSettings } from '../core/settings';
 import {
@@ -45,6 +46,9 @@ function parseJson<T>(value: unknown, fallback: T): T {
     return fallback;
   }
 }
+
+/** How many times a settings change reads again after someone else wrote the settings first. */
+const SETTINGS_ATTEMPTS = 5;
 
 const CONTRACT_COLUMNS = 'issue_id, issue_key, project_id, created_by, created_at, updated_at';
 const CRITERION_COLUMNS =
@@ -279,6 +283,42 @@ export class SqlContractStore implements ContractStore {
       actorAccountId,
       now,
     );
+  }
+
+  /** Writes only over the settings it read, and reads again when someone else wrote first. */
+  async updateSettings(
+    projectId: string,
+    change: (current: ProjectSettings) => ProjectSettings | null,
+    actorAccountId: string | null,
+    now: number,
+  ): Promise<ProjectSettings | null> {
+    for (let attempt = 0; attempt < SETTINGS_ATTEMPTS; attempt++) {
+      const rows = await select('SELECT settings_json FROM pod_project_settings WHERE project_id = ?', projectId);
+      const stored = rows[0] ? str(rows[0]['settings_json']) : null;
+      const next = change(normalizeSettings(parseJson<unknown>(stored, null)));
+      if (!next) return null;
+      const json = JSON.stringify(next);
+      if (json === stored) return next;
+      const written =
+        stored === null
+          ? await write(
+              'INSERT IGNORE INTO pod_project_settings (project_id, settings_json, updated_by, updated_at) VALUES (?, ?, ?, ?)',
+              projectId,
+              json,
+              actorAccountId,
+              now,
+            )
+          : await write(
+              'UPDATE pod_project_settings SET settings_json = ?, updated_by = ?, updated_at = ? WHERE project_id = ? AND settings_json = ?',
+              json,
+              actorAccountId,
+              now,
+              projectId,
+              stored,
+            );
+      if (written > 0) return next;
+    }
+    throw new PodError('conflict', 'The project settings kept changing while this change was being saved, so it was not saved. Try again.');
   }
 
   async getPipelineKey(projectId: string): Promise<PipelineKey | null> {

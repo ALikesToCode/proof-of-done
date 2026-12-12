@@ -87,6 +87,17 @@ export interface ContractStore {
   saveSummary(issueId: string, summary: ProofSummary, now: number): Promise<void>;
   getSettings(projectId: string): Promise<ProjectSettings>;
   saveSettings(projectId: string, settings: ProjectSettings, actorAccountId: string | null, now: number): Promise<void>;
+  /**
+   * Changes the project's settings starting from what is stored when the change is written,
+   * so a change someone else saved meanwhile is kept. `change` returns null to leave the
+   * settings as they are, and may run more than once. Returns what was stored, or null.
+   */
+  updateSettings(
+    projectId: string,
+    change: (current: ProjectSettings) => ProjectSettings | null,
+    actorAccountId: string | null,
+    now: number,
+  ): Promise<ProjectSettings | null>;
   getPipelineKey(projectId: string): Promise<PipelineKey | null>;
   /** Replaces the project's key, so the one before stops working. */
   savePipelineKey(key: PipelineKey): Promise<void>;

@@ -397,4 +397,153 @@ describe('what a coding agent is told', () => {
     expect((await receipts.accept(key, body({ commit: C, passed: 44, failed: 0 }))).outcome).toBe('recorded');
     expect((await view()).criteria[0]!.state).toBe('proven');
   });
+
+  it('holds a rerun of the same commit for review when fewer tests pass, until a person accepts it', async () => {
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    // The same commit again, with only 12 tests passing: the earlier automatic acceptance no longer stands.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    const held = await view();
+    expect(held.criteria[0]!.state).toBe('submitted');
+    expect(held.summary.state).not.toBe('proven');
+    const [rerun, earlier] = held.criteria[0]!.evidence;
+    expect(rerun!.standing).toBe('pending');
+    expect(earlier!.standing).toBe('rejected');
+    expect(earlier!.verdict).toMatchObject({
+      channel: 'ci',
+      reason: 'A rerun of the same commit (aaaaaaa) passed fewer tests (12 instead of 43), so this result waits for a person to review the rerun.',
+    });
+
+    // A person checks the drop and accepts the rerun: the criterion is proven again.
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: rerun!.id, decision: 'accepted', reason: 'Flaky suite split out.' });
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
+  it('proves a rerun of the same commit again once as many tests pass as before, even with identical details', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+
+    // Pipelines that omit run/exitCode send the exact same details when the suite recovers.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    // Retrying the restored receipt immediately is still deduplicated.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('duplicate');
+
+    // A subsequent drop back to 12 tests on the same commit is recorded (not deduplicated
+    // against the superseded drop) and holds the restored run for review again.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+  });
+
+  it('still holds a repeat drop after a person rejected an earlier dropped-count rerun', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    const dropId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: dropId, decision: 'rejected', reason: 'Suite shrank.' });
+    expect((await view()).criteria[0]!.state).toBe('rejected');
+
+    // Retrying the dropped run while no CI pass stands is still deduplicated.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+
+    // A full 43-test rerun proves the criterion again, and leaves the human rejection on the earlier drop alone.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    // A later drop back to 12 tests must still be recorded and hold the restored 43-test acceptance.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+  });
+
+  it('holds a drop back to an earlier smaller passing count on the same commit', async () => {
+    // 12 -> 43 -> 12: the initial 12-test run had no count_dropped check, yet dropping back
+    // from 43 to 12 must hold the 43-test acceptance instead of deduplicating against run 1.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+    // Immediate retry of the drop is deduplicated.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+    // A subsequent 43-test rerun restores proven state.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
+  it('holds a drop back to a smaller count even when a person rejected that initial smaller run', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    const initialId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: initialId, decision: 'rejected', reason: 'Incomplete suite.' });
+    expect((await view()).criteria[0]!.state).toBe('rejected');
+
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+  });
+
+  it('keeps stale commit retries deduplicated and does not rewind the current pipeline commit', async () => {
+    // 12(A) -> 43(B) -> retry 12(A) must stay duplicate and keep commit B proven.
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    await receipts.accept(key, body({ commit: B, passed: 43, failed: 0 }));
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+    const afterStaleSmall = await view();
+    expect(afterStaleSmall.criteria[0]!.state).toBe('proven');
+
+    // 43(A) -> 12(A) -> 43(B) -> retry 43(A) must also stay duplicate and keep commit B proven.
+    const C = 'cccccccccccc';
+    const D = 'dddddddddddd';
+    await receipts.accept(key, body({ commit: C, passed: 43, failed: 0 }));
+    await receipts.accept(key, body({ commit: C, passed: 12, failed: 0 }));
+    await receipts.accept(key, body({ commit: D, passed: 43, failed: 0 }));
+    expect((await receipts.accept(key, body({ commit: C, passed: 43, failed: 0 }))).outcome).toBe('duplicate');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
+  it('does not treat a same-count standing run as a higher pass on retry', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    const higherId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: higherId, decision: 'rejected', reason: 'Bad shard config.' });
+
+    // Retrying 12(A) while only 12(A) stands must stay duplicate, not treat 12(A) as a drop from itself.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
+  it('leaves human-accepted drops and failed-check runs untouched when a later pass arrives', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    const dropId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: dropId, decision: 'accepted', reason: 'Split suite approved.' });
+
+    // A failing run with a lower passed count fails checks and must never receive a superseded verdict.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0, exitCode: 1 }))).outcome).toBe('recorded_failing');
+
+    // A later passing rerun with 44 tests leaves both the human acceptance and the failed-check run untouched.
+    expect((await receipts.accept(key, body({ commit: A, passed: 44, failed: 0 }))).outcome).toBe('recorded');
+    const after = (await view()).criteria[0]!;
+    const acceptedDrop = after.evidence.find((e) => e.id === dropId)!;
+    expect(acceptedDrop.verdict?.decision).toBe('accepted');
+    expect(acceptedDrop.verdict?.channel).toBe('ui');
+    const failedRun = after.evidence.find((e) => e.standing === 'failed_checks')!;
+    expect(failedRun.verdict).toBeNull();
+    // Retrying the failed-check run stays deduplicated.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0, exitCode: 1 }))).outcome).toBe('duplicate');
+  });
+
+  it('does not bypass a human rejection when the pipeline retries the same receipt', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    const evidenceId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId, decision: 'rejected', reason: 'Flaky integration setup.' });
+    expect((await view()).criteria[0]!.state).toBe('rejected');
+
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('duplicate');
+    expect((await view()).criteria[0]!.state).toBe('rejected');
+  });
 });

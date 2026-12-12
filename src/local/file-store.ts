@@ -220,6 +220,14 @@ export class FileStore implements ContractStore {
     this.change((state) => void (state.settings[projectId] = settings));
   }
 
+  async updateSettings(projectId: string, change: (current: ProjectSettings) => ProjectSettings | null): Promise<ProjectSettings | null> {
+    return this.change((state) => {
+      const next = change(normalizeSettings(state.settings[projectId] ?? DEFAULT_SETTINGS));
+      if (next) state.settings[projectId] = next;
+      return next;
+    });
+  }
+
   async getPipelineKey(projectId: string): Promise<PipelineKey | null> {
     return this.read().pipelineKeys?.[projectId] ?? null;
   }

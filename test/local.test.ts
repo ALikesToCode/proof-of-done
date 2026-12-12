@@ -180,6 +180,17 @@ describe('the file store', () => {
     expect(existsSync(`${file()}.lock`)).toBe(false);
   }, 30_000);
 
+  it('changes settings from what is stored, so a change saved by another writer stays', async () => {
+    const a = new FileStore(file());
+    const b = new FileStore(file());
+    await b.saveSettings('1', { ...(await b.getSettings('1')), gateMode: 'bounce' });
+    const saved = await a.updateSettings('1', (current) => ({ ...current, agentNotes: [...current.agentNotes, 'Run the integration tests too.'] }));
+    expect(saved).toMatchObject({ gateMode: 'bounce', agentNotes: ['Run the integration tests too.'] });
+    expect(await b.getSettings('1')).toEqual(saved);
+    expect(await a.updateSettings('1', () => null)).toBeNull();
+    expect(await b.getSettings('1')).toEqual(saved);
+  });
+
   it('takes over a lock that a dead process left behind', async () => {
     mkdirSync(`${file()}.lock`, { recursive: true });
     const old = new Date(Date.now() - 60_000);
