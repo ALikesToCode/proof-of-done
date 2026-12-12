@@ -3,7 +3,7 @@ import { checksPassed, runChecks } from '../core/checks';
 import { PodError } from '../core/errors';
 import { newId } from '../core/ids';
 import { kindFor } from '../core/kinds';
-import { failedNote, highestPassed, latestVerdict, sameCommit, summarize } from '../core/proof';
+import { failedNote, highestPassed, isStale, latestVerdict, pipelineCommit, sameCommit, summarize } from '../core/proof';
 import { Receipt, formatPipelineKey, parseReceipt, projectOfKey } from '../core/receipt';
 import { Criterion, Evidence, ProjectSettings, Verdict } from '../core/types';
 import { IssueInfo, JiraGateway } from '../jira/gateway';
@@ -179,18 +179,26 @@ export class ReceiptService {
       });
       const incomingChecksPassed = checksPassed(checks);
       const countDropped = incomingChecksPassed && checks.some((check) => check.id === 'test_run.count_dropped');
-      const hasStandingCiPass = own.some((e) => {
-        if (e.channel !== 'ci' || e.kind !== receipt.kind || !e.checksPassed) return false;
-        if (!e.details.commit || !sameCommit(e.details.commit, receipt.details.commit)) return false;
-        const standing = latestVerdict(e.id, before.verdicts);
-        return standing?.decision === 'accepted' && standing.channel === 'ci';
-      });
-      // A pipeline that retries a step sends the same receipt again. An earlier receipt
-      // that CI itself rejected no longer stands, and an earlier smaller/rejected run
-      // must not suppress a new passing count-drop while a standing CI pass exists on
-      // the same commit.
+      const currentCommit = pipelineCommit(before.evidence);
+      const hasStandingCiPass =
+        receipt.kind === 'test_run' &&
+        typeof receipt.details.passed === 'number' &&
+        own.some((e) => {
+          if (e.channel !== 'ci' || e.kind !== receipt.kind || !e.checksPassed) return false;
+          if (isStale(e, currentCommit)) return false;
+          if (!e.details.commit || !sameCommit(e.details.commit, receipt.details.commit)) return false;
+          if (typeof e.details.passed !== 'number' || e.details.passed <= receipt.details.passed!) return false;
+          const standing = latestVerdict(e.id, before.verdicts);
+          return standing?.decision === 'accepted' && standing.channel === 'ci';
+        });
+      // A pipeline that retries a step sends the same receipt again. Receipts from earlier
+      // commits the pipeline has moved past stay deduplicated. On the current commit, an
+      // earlier receipt that CI itself rejected no longer stands, and an earlier smaller or
+      // rejected run must not suppress a new passing count-drop while a higher standing CI
+      // pass exists on the same commit.
       const duplicate = own.some((e) => {
         if (e.channel !== 'ci' || e.kind !== receipt.kind || JSON.stringify(e.details) !== detailsKey) return false;
+        if (isStale(e, currentCommit)) return true;
         const standing = latestVerdict(e.id, before.verdicts);
         if (standing?.decision === 'rejected' && standing.channel === 'ci') return false;
         if (

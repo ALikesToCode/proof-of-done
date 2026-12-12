@@ -487,6 +487,35 @@ describe('what a coding agent is told', () => {
     expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
   });
 
+  it('keeps stale commit retries deduplicated and does not rewind the current pipeline commit', async () => {
+    // 12(A) -> 43(B) -> retry 12(A) must stay duplicate and keep commit B proven.
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    await receipts.accept(key, body({ commit: B, passed: 43, failed: 0 }));
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+    const afterStaleSmall = await view();
+    expect(afterStaleSmall.criteria[0]!.state).toBe('proven');
+
+    // 43(A) -> 12(A) -> 43(B) -> retry 43(A) must also stay duplicate and keep commit B proven.
+    const C = 'cccccccccccc';
+    const D = 'dddddddddddd';
+    await receipts.accept(key, body({ commit: C, passed: 43, failed: 0 }));
+    await receipts.accept(key, body({ commit: C, passed: 12, failed: 0 }));
+    await receipts.accept(key, body({ commit: D, passed: 43, failed: 0 }));
+    expect((await receipts.accept(key, body({ commit: C, passed: 43, failed: 0 }))).outcome).toBe('duplicate');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
+  it('does not treat a same-count standing run as a higher pass on retry', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    const higherId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: higherId, decision: 'rejected', reason: 'Bad shard config.' });
+
+    // Retrying 12(A) while only 12(A) stands must stay duplicate, not treat 12(A) as a drop from itself.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
   it('leaves human-accepted drops and failed-check runs untouched when a later pass arrives', async () => {
     await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
     await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
