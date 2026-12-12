@@ -167,30 +167,6 @@ export class ReceiptService {
     let passing = true;
     for (const criterion of criteria) {
       const own = before.evidence.filter((e) => e.criterionId === criterion.id);
-      const hasStandingCiPass = own.some((e) => {
-        if (e.channel !== 'ci' || e.kind !== receipt.kind || !e.checksPassed) return false;
-        if (!e.details.commit || !sameCommit(e.details.commit, receipt.details.commit)) return false;
-        const standing = latestVerdict(e.id, before.verdicts);
-        return standing?.decision === 'accepted' && standing.channel === 'ci';
-      });
-      // A pipeline that retries a step sends the same receipt again. An earlier receipt
-      // that CI itself rejected after a dropped-count rerun no longer stands, and an
-      // earlier rejected dropped-count receipt must not suppress a new drop while a
-      // standing CI pass exists on the same commit.
-      const duplicate = own.some((e) => {
-        if (e.channel !== 'ci' || e.kind !== receipt.kind || JSON.stringify(e.details) !== detailsKey) return false;
-        const standing = latestVerdict(e.id, before.verdicts);
-        if (standing?.decision === 'rejected' && standing.channel === 'ci') return false;
-        if (
-          hasStandingCiPass &&
-          standing?.decision === 'rejected' &&
-          e.checks.some((check) => check.id === 'test_run.count_dropped')
-        ) {
-          return false;
-        }
-        return true;
-      });
-      if (duplicate) continue;
       const previousPassed = receipt.kind === 'test_run' ? highestPassed(before.evidence, criterion.id, ['ci']) : null;
       const checks = runChecks({
         requiredKind: criterion.requiredKind,
@@ -201,6 +177,32 @@ export class ReceiptService {
         channel: 'ci',
         previousPassed,
       });
+      const incomingChecksPassed = checksPassed(checks);
+      const countDropped = incomingChecksPassed && checks.some((check) => check.id === 'test_run.count_dropped');
+      const hasStandingCiPass = own.some((e) => {
+        if (e.channel !== 'ci' || e.kind !== receipt.kind || !e.checksPassed) return false;
+        if (!e.details.commit || !sameCommit(e.details.commit, receipt.details.commit)) return false;
+        const standing = latestVerdict(e.id, before.verdicts);
+        return standing?.decision === 'accepted' && standing.channel === 'ci';
+      });
+      // A pipeline that retries a step sends the same receipt again. An earlier receipt
+      // that CI itself rejected no longer stands, and an earlier smaller/rejected run
+      // must not suppress a new passing count-drop while a standing CI pass exists on
+      // the same commit.
+      const duplicate = own.some((e) => {
+        if (e.channel !== 'ci' || e.kind !== receipt.kind || JSON.stringify(e.details) !== detailsKey) return false;
+        const standing = latestVerdict(e.id, before.verdicts);
+        if (standing?.decision === 'rejected' && standing.channel === 'ci') return false;
+        if (
+          hasStandingCiPass &&
+          countDropped &&
+          (standing?.decision === 'rejected' || (standing?.decision === 'accepted' && standing.channel === 'ci'))
+        ) {
+          return false;
+        }
+        return true;
+      });
+      if (duplicate) continue;
       const now = this.now();
       const evidence: Evidence = {
         id: newId(now),
@@ -214,7 +216,7 @@ export class ReceiptService {
         actorAccountId: null,
         agentName: null,
         checks,
-        checksPassed: checksPassed(checks),
+        checksPassed: incomingChecksPassed,
         createdAt: now,
       };
       await this.store.insertEvidence(evidence, issue.projectId);
@@ -232,7 +234,6 @@ export class ReceiptService {
         await this.turnAwayClaims(issue, criterion, evidence, before);
         continue;
       }
-      const countDropped = checks.some((check) => check.id === 'test_run.count_dropped');
       if (countDropped && previousPassed !== null) await this.holdEarlierRuns(issue, criterion, evidence, before, previousPassed);
       if (!countDropped && receipt.kind === 'test_run') await this.supersedeHeldDrops(issue, criterion, evidence, before);
       if (!settings.pipelineProves || countDropped) continue;

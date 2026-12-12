@@ -457,6 +457,36 @@ describe('what a coding agent is told', () => {
     expect((await view()).criteria[0]!.state).toBe('submitted');
   });
 
+  it('holds a drop back to an earlier smaller passing count on the same commit', async () => {
+    // 12 -> 43 -> 12: the initial 12-test run had no count_dropped check, yet dropping back
+    // from 43 to 12 must hold the 43-test acceptance instead of deduplicating against run 1.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+    // Immediate retry of the drop is deduplicated.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+    // A subsequent 43-test rerun restores proven state.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('proven');
+  });
+
+  it('holds a drop back to a smaller count even when a person rejected that initial smaller run', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
+    const initialId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId: initialId, decision: 'rejected', reason: 'Incomplete suite.' });
+    expect((await view()).criteria[0]!.state).toBe('rejected');
+
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    expect((await view()).criteria[0]!.state).toBe('proven');
+
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('submitted');
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('duplicate');
+  });
+
   it('leaves human-accepted drops and failed-check runs untouched when a later pass arrives', async () => {
     await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
     await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
