@@ -219,6 +219,7 @@ export class ReceiptService {
       }
       const countDropped = checks.some((check) => check.id === 'test_run.count_dropped');
       if (countDropped && previousPassed !== null) await this.holdEarlierRuns(issue, criterion, evidence, before, previousPassed);
+      if (!countDropped && receipt.kind === 'test_run') await this.supersedeHeldDrops(issue, criterion, evidence, before);
       if (!settings.pipelineProves || countDropped) continue;
       const verdict: Verdict = {
         id: newId(now),
@@ -270,6 +271,52 @@ export class ReceiptService {
       if (standing?.decision !== 'accepted' || standing.channel !== 'ci') continue;
       const now = this.now();
       const reason = `A rerun of the same commit (${commit.slice(0, 7)}) passed fewer tests (${rerun.details.passed} instead of ${previousPassed}), so this result waits for a person to review the rerun.`;
+      await this.store.insertVerdict(
+        {
+          id: newId(now),
+          evidenceId: earlier.id,
+          criterionId: criterion.id,
+          issueId: issue.id,
+          decision: 'rejected',
+          reason,
+          channel: 'ci',
+          actorAccountId: null,
+          independent: true,
+          createdAt: now,
+        },
+        issue.projectId,
+      );
+      await this.event(issue.projectId, issue.id, 'verdict.recorded', null, 'ci', {
+        evidenceId: earlier.id,
+        criterionId: criterion.id,
+        text: criterion.text,
+        decision: 'rejected',
+        by: 'ci',
+        independent: true,
+        reason,
+      });
+    }
+  }
+
+  /**
+   * A later rerun of the same commit passed without a test-count drop, superseding any
+   * earlier dropped-count rerun that was still waiting for review. Leaves runs with a
+   * person's or verifier's verdict alone.
+   */
+  private async supersedeHeldDrops(
+    issue: IssueInfo,
+    criterion: Criterion,
+    restored: Evidence,
+    before: ContractBundle,
+  ): Promise<void> {
+    const commit = restored.details.commit ?? '';
+    for (const earlier of before.evidence) {
+      if (earlier.criterionId !== criterion.id || earlier.channel !== 'ci' || earlier.kind !== restored.kind) continue;
+      if (!earlier.details.commit || !sameCommit(earlier.details.commit, commit)) continue;
+      if (!earlier.checks.some((check) => check.id === 'test_run.count_dropped')) continue;
+      if (latestVerdict(earlier.id, before.verdicts) !== null) continue;
+      const now = this.now();
+      const reason = `Superseded by a later rerun of commit ${commit.slice(0, 7)} that passed ${restored.details.passed} tests.`;
       await this.store.insertVerdict(
         {
           id: newId(now),

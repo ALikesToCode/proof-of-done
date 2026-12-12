@@ -431,6 +431,11 @@ describe('what a coding agent is told', () => {
 
     // Retrying the restored receipt immediately is still deduplicated.
     expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('duplicate');
+
+    // A subsequent drop back to 12 tests on the same commit is recorded (not deduplicated
+    // against the superseded drop) and holds the restored run for review again.
+    expect((await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }))).outcome).toBe('recorded');
+    expect((await view()).criteria[0]!.state).toBe('submitted');
   });
 
   it('does not bypass a human rejection when the pipeline retries the same receipt', async () => {
