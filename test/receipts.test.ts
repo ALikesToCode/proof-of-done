@@ -420,11 +420,26 @@ describe('what a coding agent is told', () => {
     expect((await view()).criteria[0]!.state).toBe('proven');
   });
 
-  it('proves a rerun of the same commit again once as many tests pass as before', async () => {
+  it('proves a rerun of the same commit again once as many tests pass as before, even with identical details', async () => {
     await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
     await receipts.accept(key, body({ commit: A, passed: 12, failed: 0 }));
     expect((await view()).criteria[0]!.state).toBe('submitted');
-    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0, exitCode: 0 }))).outcome).toBe('recorded');
+
+    // Pipelines that omit run/exitCode send the exact same details when the suite recovers.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('recorded');
     expect((await view()).criteria[0]!.state).toBe('proven');
+
+    // Retrying the restored receipt immediately is still deduplicated.
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('duplicate');
+  });
+
+  it('does not bypass a human rejection when the pipeline retries the same receipt', async () => {
+    await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }));
+    const evidenceId = (await view()).criteria[0]!.evidence[0]!.id;
+    await contracts.recordVerdict('MOBL-1', ALICE, { evidenceId, decision: 'rejected', reason: 'Flaky integration setup.' });
+    expect((await view()).criteria[0]!.state).toBe('rejected');
+
+    expect((await receipts.accept(key, body({ commit: A, passed: 43, failed: 0 }))).outcome).toBe('duplicate');
+    expect((await view()).criteria[0]!.state).toBe('rejected');
   });
 });

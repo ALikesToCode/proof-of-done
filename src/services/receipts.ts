@@ -167,8 +167,15 @@ export class ReceiptService {
     let passing = true;
     for (const criterion of criteria) {
       const own = before.evidence.filter((e) => e.criterionId === criterion.id);
-      // A pipeline that retries a step sends the same receipt again.
-      if (own.some((e) => e.channel === 'ci' && e.kind === receipt.kind && JSON.stringify(e.details) === detailsKey)) continue;
+      // A pipeline that retries a step sends the same receipt again. An earlier receipt
+      // that CI itself rejected after a dropped-count rerun no longer stands, so a later
+      // rerun restoring the same count is recorded instead of discarded as a duplicate.
+      const duplicate = own.some((e) => {
+        if (e.channel !== 'ci' || e.kind !== receipt.kind || JSON.stringify(e.details) !== detailsKey) return false;
+        const standing = latestVerdict(e.id, before.verdicts);
+        return !(standing?.decision === 'rejected' && standing.channel === 'ci');
+      });
+      if (duplicate) continue;
       const previousPassed = receipt.kind === 'test_run' ? highestPassed(before.evidence, criterion.id, ['ci']) : null;
       const checks = runChecks({
         requiredKind: criterion.requiredKind,
