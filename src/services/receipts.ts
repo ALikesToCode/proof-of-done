@@ -167,13 +167,28 @@ export class ReceiptService {
     let passing = true;
     for (const criterion of criteria) {
       const own = before.evidence.filter((e) => e.criterionId === criterion.id);
+      const hasStandingCiPass = own.some((e) => {
+        if (e.channel !== 'ci' || e.kind !== receipt.kind || !e.checksPassed) return false;
+        if (!e.details.commit || !sameCommit(e.details.commit, receipt.details.commit)) return false;
+        const standing = latestVerdict(e.id, before.verdicts);
+        return standing?.decision === 'accepted' && standing.channel === 'ci';
+      });
       // A pipeline that retries a step sends the same receipt again. An earlier receipt
-      // that CI itself rejected after a dropped-count rerun no longer stands, so a later
-      // rerun restoring the same count is recorded instead of discarded as a duplicate.
+      // that CI itself rejected after a dropped-count rerun no longer stands, and an
+      // earlier rejected dropped-count receipt must not suppress a new drop while a
+      // standing CI pass exists on the same commit.
       const duplicate = own.some((e) => {
         if (e.channel !== 'ci' || e.kind !== receipt.kind || JSON.stringify(e.details) !== detailsKey) return false;
         const standing = latestVerdict(e.id, before.verdicts);
-        return !(standing?.decision === 'rejected' && standing.channel === 'ci');
+        if (standing?.decision === 'rejected' && standing.channel === 'ci') return false;
+        if (
+          hasStandingCiPass &&
+          standing?.decision === 'rejected' &&
+          e.checks.some((check) => check.id === 'test_run.count_dropped')
+        ) {
+          return false;
+        }
+        return true;
       });
       if (duplicate) continue;
       const previousPassed = receipt.kind === 'test_run' ? highestPassed(before.evidence, criterion.id, ['ci']) : null;
@@ -311,7 +326,7 @@ export class ReceiptService {
   ): Promise<void> {
     const commit = restored.details.commit ?? '';
     for (const earlier of before.evidence) {
-      if (earlier.criterionId !== criterion.id || earlier.channel !== 'ci' || earlier.kind !== restored.kind) continue;
+      if (earlier.criterionId !== criterion.id || earlier.channel !== 'ci' || earlier.kind !== restored.kind || !earlier.checksPassed) continue;
       if (!earlier.details.commit || !sameCommit(earlier.details.commit, commit)) continue;
       if (!earlier.checks.some((check) => check.id === 'test_run.count_dropped')) continue;
       if (latestVerdict(earlier.id, before.verdicts) !== null) continue;
